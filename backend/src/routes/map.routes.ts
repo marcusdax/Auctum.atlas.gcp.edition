@@ -197,51 +197,248 @@ router.get('/us-bounds', (_req: AuthRequest, res) => {
 });
 
 /**
- * GET /maps/tile-servers — Available map tile servers
+ * GET /maps/tile-servers — Available map tile servers (Zero-Key PRV-01..PRV-05 + optional Google Maps)
  */
 router.get('/tile-servers', (_req: AuthRequest, res) => {
+  const googleConfigured = Boolean(
+    (process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '').trim()
+  );
+
   res.json({
+    zeroKeyDefault: true,
+    googleMapsOptional: {
+      configured: googleConfigured,
+      label: 'Google Maps Platform (Optional)',
+      tilesSessionEndpoint: '/api/v1/google-maps/tiles/session',
+    },
+    freeProviders: [
+      {
+        code: 'PRV-01',
+        name: 'OpenFreeMap + MapLibre GL JS',
+        subtitle: 'Vector GL + 3D Extruded Buildings',
+        detail: 'Zero-key commercial-safe vector styles (Liberty, Positron, Dark) with 3D building extrusion.',
+        zeroKeys: true,
+        kind: 'vector',
+        styles: {
+          liberty: 'https://tiles.openfreemap.org/styles/liberty',
+          light: 'https://tiles.openfreemap.org/styles/positron',
+          dark: 'https://tiles.openfreemap.org/styles/dark',
+        },
+      },
+      {
+        code: 'PRV-02',
+        name: 'USGS 3DEP / NAIP + Esri Clarity',
+        subtitle: 'Sub-Meter Roof Orthoimagery',
+        detail: 'True-Color High-Res Roof Facet Inspection',
+        zeroKeys: true,
+        kind: 'raster',
+        url: 'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        fallbackUrl:
+          'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+        maxZoom: 20,
+        maxNativeZoom: 19,
+      },
+      {
+        code: 'PRV-03',
+        name: 'Copernicus Sentinel-2 Cloudless (EOX)',
+        subtitle: '10m Global Multispectral Mosaic',
+        detail: 'Global Cloudless Satellite Base',
+        zeroKeys: true,
+        kind: 'raster',
+        url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+        maxZoom: 15,
+      },
+      {
+        code: 'PRV-04',
+        name: 'Iowa State Mesonet (IEM) NEXRAD N0Q',
+        subtitle: 'Live & Archival NOAA Weather Radar',
+        detail: 'Level-III Base Reflectivity Overlay',
+        zeroKeys: true,
+        kind: 'overlay',
+        url: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png',
+        archivalTemplate:
+          'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913-m{minutes}m/{z}/{x}/{y}.png',
+        opacity: 0.6,
+      },
+      {
+        code: 'PRV-05',
+        name: 'Photon OpenStreetMap Geocoder (Komoot)',
+        subtitle: 'Instant Parcel & Street Address Search',
+        detail: 'GeoJSON Coordinate & Parcel Resolver',
+        zeroKeys: true,
+        kind: 'geocoder',
+        forwardUrl: 'https://photon.komoot.io/api/',
+        reverseUrl: 'https://photon.komoot.io/reverse',
+        proxyEndpoint: '/api/v1/maps/geocode',
+      },
+    ],
     baseMaps: [
       {
-        name: 'OpenStreetMap',
-        url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
+        code: 'PRV-01',
+        name: 'OpenFreeMap 3D Liberty (Vector GL)',
+        url: 'https://tiles.openfreemap.org/styles/liberty',
+        attribution: '&copy; OpenStreetMap contributors &copy; OpenMapTiles &middot; OpenFreeMap',
+        kind: 'vector',
+        maxZoom: 20,
+        zeroKeys: true,
       },
       {
-        name: 'CartoDB Dark',
-        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        maxZoom: 19,
+        code: 'PRV-02',
+        name: 'USGS 3DEP / NAIP + Esri Clarity Roof Ortho',
+        url: 'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attribution: 'USGS 3DEP / NAIP &amp; Esri World Imagery Clarity',
+        kind: 'raster',
+        maxZoom: 20,
+        zeroKeys: true,
       },
       {
-        name: 'CartoDB Light',
-        url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        maxZoom: 19,
-      },
-      {
-        name: 'ESRI Satellite',
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        attribution: 'Tiles &copy; Esri',
-        maxZoom: 18,
+        code: 'PRV-03',
+        name: 'Copernicus Sentinel-2 Cloudless (EOX)',
+        url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+        attribution: 'Sentinel-2 cloudless by EOX IT Services GmbH (Copernicus Sentinel data)',
+        kind: 'raster',
+        maxZoom: 15,
+        zeroKeys: true,
       },
     ],
     overlayMaps: [
       {
-        name: 'NWS Radar',
+        code: 'PRV-04',
+        name: 'Iowa State Mesonet (IEM) NEXRAD N0Q',
         url: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png',
-        attribution: 'NOAA',
+        attribution: 'NOAA NWS NEXRAD Level-III via Iowa Environmental Mesonet (IEM)',
         opacity: 0.6,
+        zeroKeys: true,
       },
       {
         name: 'NWS Warnings',
         url: 'https://warnings.cod.edu/wwa/{z}/{x}/{y}.png',
         attribution: 'College of DuPage',
         opacity: 0.5,
+        zeroKeys: true,
       },
     ],
   });
+});
+
+/**
+ * GET /maps/geocode — PRV-05 Zero-Key Photon OpenStreetMap Geocoder (Komoot) forward search
+ */
+router.get('/geocode', async (req: AuthRequest, res, next) => {
+  try {
+    const q = String(req.query.q ?? '').trim();
+    const limit = Math.max(1, Math.min(10, Number(req.query.limit) || 6));
+    if (q.length < 2) {
+      res.json({ provider: 'PRV-05', zeroKeys: true, results: [] });
+      return;
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const resp = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}&lang=en`,
+      {
+        headers: { 'User-Agent': 'AUCTUM-Atlas/1.2 (PRV-05 Photon Geocoder)' },
+        signal: ctrl.signal,
+      }
+    );
+    clearTimeout(timer);
+
+    if (!resp.ok) {
+      res.status(502).json({ error: `Photon geocoder returned HTTP ${resp.status}`, results: [] });
+      return;
+    }
+
+    const data = (await resp.json()) as {
+      features?: Array<{
+        geometry?: { coordinates?: [number, number] };
+        properties?: Record<string, string | number | undefined>;
+      }>;
+    };
+
+    const results = (data.features ?? [])
+      .filter((f) => Array.isArray(f.geometry?.coordinates) && f.geometry!.coordinates!.length >= 2)
+      .map((f, idx) => {
+        const [lng, lat] = f.geometry!.coordinates!;
+        const p = f.properties ?? {};
+        const streetLine = [p.housenumber, p.street].filter(Boolean).join(' ') || String(p.name || '');
+        const cityState = [p.city || p.town || p.village || p.county, p.state, p.postcode]
+          .filter(Boolean)
+          .join(', ');
+        const formatted = [streetLine, cityState].filter(Boolean).join(', ') || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        return {
+          id: `photon-${p.osm_id ?? idx}-${lat.toFixed(4)}`,
+          address: formatted,
+          mainText: streetLine || formatted,
+          secondaryText: cityState || String(p.country || ''),
+          lat,
+          lng,
+          city: p.city ? String(p.city) : undefined,
+          state: p.state ? String(p.state) : undefined,
+          postcode: p.postcode ? String(p.postcode) : undefined,
+          country: p.country ? String(p.country) : undefined,
+          osmType: p.osm_type ? String(p.osm_type) : undefined,
+          provider: 'PRV-05',
+        };
+      });
+
+    res.json({ provider: 'PRV-05', zeroKeys: true, results });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /maps/reverse — PRV-05 Zero-Key Photon OpenStreetMap reverse coordinate resolver
+ */
+router.get('/reverse', async (req: AuthRequest, res, next) => {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng ?? req.query.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      res.status(400).json({ error: 'Valid numeric lat and lng query parameters are required' });
+      return;
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const resp = await fetch(
+      `https://photon.komoot.io/reverse?lat=${lat.toFixed(6)}&lon=${lng.toFixed(6)}&lang=en`,
+      {
+        headers: { 'User-Agent': 'AUCTUM-Atlas/1.2 (PRV-05 Photon Reverse Geocoder)' },
+        signal: ctrl.signal,
+      }
+    );
+    clearTimeout(timer);
+
+    if (!resp.ok) {
+      res.status(502).json({ error: `Photon reverse geocoder returned HTTP ${resp.status}` });
+      return;
+    }
+
+    const data = (await resp.json()) as {
+      features?: Array<{ properties?: Record<string, string | number | undefined> }>;
+    };
+    const p = data.features?.[0]?.properties ?? {};
+    const streetLine = [p.housenumber, p.street].filter(Boolean).join(' ') || String(p.name || '');
+    const cityState = [p.city || p.town || p.village || p.county, p.state, p.postcode]
+      .filter(Boolean)
+      .join(', ');
+    const formatted = [streetLine, cityState].filter(Boolean).join(', ') || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+    res.json({
+      provider: 'PRV-05',
+      zeroKeys: true,
+      lat,
+      lng,
+      address: formatted,
+      city: p.city ? String(p.city) : undefined,
+      state: p.state ? String(p.state) : undefined,
+      postcode: p.postcode ? String(p.postcode) : undefined,
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 function getStormIcon(type: string): string {

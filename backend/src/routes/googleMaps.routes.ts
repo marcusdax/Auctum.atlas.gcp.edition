@@ -21,13 +21,37 @@ function getGoogleMapsKey(): string {
   return (process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
 }
 
-function requireKey(_req: Request, res: Response, next: NextFunction) {
-  if (!getGoogleMapsKey()) {
-    res.status(503).json({ error: 'Google Maps API key not configured' });
+async function resolveEffectiveGoogleKey(req: AuthRequest): Promise<string> {
+  const companyKey = await resolveCompanyApiKey(req.user?.companyId, 'GOOGLE_MAPS_API_KEY');
+  return companyKey || getGoogleMapsKey();
+}
+
+async function requireKey(req: AuthRequest, res: Response, next: NextFunction) {
+  const key = await resolveEffectiveGoogleKey(req);
+  if (!key) {
+    res.status(503).json({ error: 'Google Maps API key not configured (optional — free PRV-01..PRV-05 stack is active)' });
     return;
   }
+  (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey = key;
   next();
 }
+
+/**
+ * GET /google-maps/status — Reports whether optional Google Maps Platform key is configured
+ * in either the workspace encrypted API Keys Vault or server environment.
+ */
+router.get('/status', async (req: AuthRequest, res, next) => {
+  try {
+    const key = await resolveEffectiveGoogleKey(req);
+    res.json({
+      configured: Boolean(key),
+      source: key ? (getGoogleMapsKey() === key ? 'server_env' : 'workspace_vault') : 'none',
+      freeStackActive: true,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 const PARCEL_STREETS = [
   'Preston Crest Ln',
@@ -75,9 +99,9 @@ function buildCanvassRouteUrl(addresses: string[]): string | null {
 }
 
 /**
- * POST /google-maps/viewport-parcels — Extracts 5 actionable storm-swath parcels in viewport
- * Works with live Google Maps Geocoding when GOOGLE_MAPS_API_KEY is set, and falls back
- * deterministically when running offline / in local mock mode.
+ * POST /google-maps/viewport-parcels — Extracts 5 actionable storm-swath parcels in viewport.
+ * Uses Google Maps Geocoding when optional key is set, otherwise uses PRV-05 Photon (Komoot)
+ * zero-key reverse geocoding, and falls back deterministically when offline.
  */
 router.post('/viewport-parcels', async (req: AuthRequest, res, next) => {
   try {
@@ -98,7 +122,7 @@ router.post('/viewport-parcels', async (req: AuthRequest, res, next) => {
     const windMph = Number(body.wind_mph) || 68;
 
     const metro = inferMetro(safeLat, safeLng);
-    const key = (await resolveCompanyApiKey(req.user?.companyId, 'GOOGLE_MAPS_API_KEY')) || getGoogleMapsKey();
+    const key = await resolveEffectiveGoogleKey(req);
     const offsets = [
       [0, 0],
       [0.26, 0.22],
@@ -110,7 +134,7 @@ router.post('/viewport-parcels', async (req: AuthRequest, res, next) => {
     let resolvedCity = metro.city;
     let resolvedState = metro.state;
     let resolvedZip = metro.zip;
-    let geocoderMode: 'google_maps_live' | 'deterministic_index' = 'deterministic_index';
+    let geocoderMode: 'google_maps_live' | 'photon_osm_zero_key' | 'deterministic_index' = 'deterministic_index';
 
     if (key) {
       try {
@@ -136,6 +160,35 @@ router.post('/viewport-parcels', async (req: AuthRequest, res, next) => {
         }
       } catch {
         // graceful fallback
+      }
+    }
+
+    if (geocoderMode === 'deterministic_index') {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const photonResp = await fetch(
+          `https://photon.komoot.io/reverse?lat=${safeLat.toFixed(5)}&lon=${safeLng.toFixed(5)}&lang=en`,
+          {
+            headers: { 'User-Agent': 'AUCTUM-Atlas/1.2 (PRV-05 Photon Reverse Geocoder)' },
+            signal: ctrl.signal,
+          }
+        );
+        clearTimeout(timer);
+        if (photonResp.ok) {
+          const photonData = (await photonResp.json()) as {
+            features?: Array<{ properties?: { city?: string; town?: string; state?: string; postcode?: string } }>;
+          };
+          const props = photonData.features?.[0]?.properties;
+          if (props?.city || props?.town) resolvedCity = String(props.city || props.town);
+          if (props?.state) resolvedState = String(props.state);
+          if (props?.postcode) resolvedZip = String(props.postcode);
+          if (props?.city || props?.town || props?.state) {
+            geocoderMode = 'photon_osm_zero_key';
+          }
+        }
+      } catch {
+        // graceful offline fallback
       }
     }
 
@@ -198,7 +251,7 @@ router.get('/autocomplete', async (req: AuthRequest, res, next) => {
       res.json({ predictions: [] });
       return;
     }
-    const key = getGoogleMapsKey();
+    const key = (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey || getGoogleMapsKey();
     const sessionToken = req.query.sessiontoken ? String(req.query.sessiontoken) : undefined;
 
     const response = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
@@ -259,7 +312,7 @@ router.get('/place-details', async (req: AuthRequest, res, next) => {
       res.status(400).json({ error: 'place_id is required' });
       return;
     }
-    const key = getGoogleMapsKey();
+    const key = (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey || getGoogleMapsKey();
     const sessionToken = req.query.sessiontoken
       ? `?sessionToken=${encodeURIComponent(String(req.query.sessiontoken))}`
       : '';
@@ -304,7 +357,7 @@ router.get('/place-details', async (req: AuthRequest, res, next) => {
  */
 router.get('/geocode', async (req: AuthRequest, res, next) => {
   try {
-    const key = getGoogleMapsKey();
+    const key = (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey || getGoogleMapsKey();
     const address = String(req.query.address ?? '').trim();
     const latlng = String(req.query.latlng ?? '').trim();
     if (!address && !latlng) {
@@ -340,7 +393,7 @@ router.get('/geocode', async (req: AuthRequest, res, next) => {
  */
 router.get('/streetview', async (req: AuthRequest, res, next) => {
   try {
-    const key = getGoogleMapsKey();
+    const key = (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey || getGoogleMapsKey();
     const size = String(req.query.size || '600x400');
     const location = String(req.query.location ?? '').trim();
     const address = String(req.query.address ?? '').trim();
@@ -378,7 +431,7 @@ router.get('/streetview', async (req: AuthRequest, res, next) => {
  */
 router.get('/weather', async (req: AuthRequest, res, next) => {
   try {
-    const key = getGoogleMapsKey();
+    const key = (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey || getGoogleMapsKey();
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -414,7 +467,7 @@ router.get('/weather', async (req: AuthRequest, res, next) => {
  */
 router.get('/tiles/session', async (req: AuthRequest, res, next) => {
   try {
-    const key = getGoogleMapsKey();
+    const key = (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey || getGoogleMapsKey();
     const mapType = String(req.query.mapType ?? 'roadmap');
     const allowed = ['roadmap', 'satellite', 'terrain', 'streetview'];
     if (!allowed.includes(mapType)) {
@@ -448,7 +501,7 @@ router.get('/tiles/session', async (req: AuthRequest, res, next) => {
  */
 router.get('/tiles/:z/:x/:y', async (req: AuthRequest, res, next) => {
   try {
-    const key = getGoogleMapsKey();
+    const key = (req as AuthRequest & { googleMapsKey?: string }).googleMapsKey || getGoogleMapsKey();
     const { z, x, y } = req.params;
     const session = String(req.query.session ?? '').trim();
     if (!session) {

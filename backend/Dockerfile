@@ -13,12 +13,14 @@ RUN npx tsc
 FROM base AS deps
 COPY --from=trust-builder /trust /packages/atlas-trust
 COPY backend/package*.json ./
-RUN npm ci --omit=dev
+RUN node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8'));if(p.dependencies&&p.dependencies['@atlas/trust']==='*')p.dependencies['@atlas/trust']='file:/packages/atlas-trust';fs.writeFileSync('package.json',JSON.stringify(p,null,2));" \
+ && if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev --no-audit --no-fund; fi
 
 FROM base AS dev-deps
 COPY --from=trust-builder /trust /packages/atlas-trust
 COPY backend/package*.json ./
-RUN npm ci
+RUN node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8'));if(p.dependencies&&p.dependencies['@atlas/trust']==='*')p.dependencies['@atlas/trust']='file:/packages/atlas-trust';fs.writeFileSync('package.json',JSON.stringify(p,null,2));" \
+ && if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
 FROM dev-deps AS builder
 COPY backend/tsconfig.json ./

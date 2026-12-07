@@ -41,9 +41,10 @@ export const API_KEY_PROVIDERS: ApiKeyProviderCatalogItem[] = [
   },
   {
     id: 'GOOGLE_MAPS_API_KEY',
-    name: 'Google Maps Platform',
+    name: 'Google Maps Platform (Optional)',
     category: 'Geospatial & Weather',
-    description: 'Powers live Places Autocomplete, Geocoding, Street View 360°, Solar/Weather APIs, and 2D/3D Map Tiles.',
+    description:
+      'Optional upgrade — AUCTUM runs zero-key free maps (PRV-01–PRV-05: OpenFreeMap 3D, USGS/Esri Clarity, Sentinel-2 EOX, IEM NEXRAD, Photon) by default. Add a key to enable Google Maps JS API, Places, Street View 360°, or Google Map Tiles.',
     envVar: 'GOOGLE_MAPS_API_KEY',
     placeholder: 'AIzaSy...',
     docsUrl: 'https://console.cloud.google.com/google/maps-apis/credentials',
@@ -88,10 +89,11 @@ export const API_KEY_PROVIDERS: ApiKeyProviderCatalogItem[] = [
     id: 'MASTERNEX_API_KEY',
     name: 'MASTERNEX.os / K-Dense Connector',
     category: 'Protocols & MCP',
-    description: 'Connects fiduciary attestation provers, scientific literature search, and K-Dense BYOK lab notebooks.',
+    description:
+      'Connects MASTERNEX.os fiduciary attestation provers (issue tenant key via POST /v1/admin/tenants/{id}/keys on your MASTERNEX gateway), scientific literature search, and K-Dense BYOK lab notebooks.',
     envVar: 'MASTERNEX_API_KEY',
     placeholder: 'mnx_live_...',
-    docsUrl: 'https://auctum-atlas.com/manual',
+    docsUrl: 'https://github.com/marcusdax/MASTERNEX.os/blob/main/docs/MCP.md',
   },
   {
     id: 'CUSTOM_MCP_ENDPOINT',

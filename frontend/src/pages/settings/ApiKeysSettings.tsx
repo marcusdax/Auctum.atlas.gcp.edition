@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, Eye, EyeOff, KeyRound, RefreshCw, ShieldCheck, Trash2, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, ExternalLink, Eye, EyeOff, KeyRound, Map, RefreshCw, ShieldCheck, Trash2, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../../services/api';
+import { FREE_GEOSPATIAL_PROVIDERS } from '../../map/basemapConfig';
 
 interface ApiKeyProviderItem {
   id: string;
@@ -141,6 +143,54 @@ export default function ApiKeysSettings() {
         </div>
       </section>
 
+      {/* Built-In Free Zero-Key Geospatial Stack (PRV-01 through PRV-05) */}
+      <section className="auctum-bevel-card p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[hsl(var(--border))] pb-3">
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[hsl(var(--emerald))]">
+              ACTIVE BY DEFAULT · NO API KEYS REQUIRED
+            </p>
+            <h3 className="font-display text-lg font-semibold text-text-primary mt-0.5">
+              Free Zero-Key Geospatial Stack (PRV-01 – PRV-05)
+            </h3>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              All 5 open geospatial providers run out of the box with zero credentials. Google Maps Platform below is strictly optional.
+            </p>
+          </div>
+          <Link
+            to="/command"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-sm border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-elevated))] px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-text-primary hover:border-[hsl(var(--primary))]"
+          >
+            <Map size={13} aria-hidden="true" /> Open Storm Map
+          </Link>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {FREE_GEOSPATIAL_PROVIDERS.map((prv) => (
+            <div
+              key={prv.code}
+              className="flex flex-col justify-between rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-elevated))] p-3"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-[#8C2F22] dark:text-[#d9b464]">
+                    {prv.code}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 rounded-sm bg-[hsl(var(--emerald))]/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[hsl(var(--emerald))]">
+                    <CheckCircle2 size={9} aria-hidden="true" /> ZERO KEYS
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs font-semibold text-text-primary">{prv.name}</p>
+                <p className="mt-0.5 text-[11px] text-text-secondary">{prv.capability}</p>
+              </div>
+              <p className="mt-2 border-t border-[hsl(var(--border))] pt-1.5 font-mono text-[10px] text-text-tertiary">
+                {prv.detail}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {categories.map((cat) => (
         <section key={cat} className="space-y-3">
           <h3 className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-text-secondary">{cat}</h3>
@@ -257,7 +307,8 @@ export default function ApiKeysSettings() {
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.08em] text-text-tertiary underline hover:text-text-primary"
                         >
-                          Get Key <ExternalLink size={10} />
+                          {provider.id === 'MASTERNEX_API_KEY' ? 'MASTERNEX.os MCP & Key Docs' : 'Get Key'}{' '}
+                          <ExternalLink size={10} />
                         </a>
                       </div>
 

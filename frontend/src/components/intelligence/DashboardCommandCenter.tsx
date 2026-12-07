@@ -582,7 +582,7 @@ const DashboardContent: React.FC<DashboardCommandCenterProps & { intelligenceDat
 
   const systemStatus = useMemo(() => getOverallStatus(), [getOverallStatus]);
 
-  const [mapEngine, setMapEngine] = useState<'google' | 'orbital'>('google');
+  const [mapEngine, setMapEngine] = useState<'orbital' | 'google'>('orbital');
 
   return (
     <>
@@ -602,9 +602,23 @@ const DashboardContent: React.FC<DashboardCommandCenterProps & { intelligenceDat
         <div className="lg:col-span-7 flex flex-col gap-2 min-w-0">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-tertiary">
-              Spatial Layer View · {mapEngine === 'google' ? 'Google Maps JS API' : 'Orbital Radar'}
+              Spatial Layer View ·{' '}
+              {mapEngine === 'orbital'
+                ? 'Free Zero-Key Stack (PRV-01–05)'
+                : 'Google Maps JS API (Optional)'}
             </span>
             <div className="inline-flex rounded-sm border border-border bg-[hsl(var(--background-card))] p-0.5">
+              <button
+                type="button"
+                onClick={() => setMapEngine('orbital')}
+                className={`rounded-sm px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
+                  mapEngine === 'orbital'
+                    ? 'bg-primary text-[hsl(var(--primary-foreground))]'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                Free Maps (Zero Keys)
+              </button>
               <button
                 type="button"
                 onClick={() => setMapEngine('google')}
@@ -616,17 +630,6 @@ const DashboardContent: React.FC<DashboardCommandCenterProps & { intelligenceDat
               >
                 Google Maps
               </button>
-              <button
-                type="button"
-                onClick={() => setMapEngine('orbital')}
-                className={`rounded-sm px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
-                  mapEngine === 'orbital'
-                    ? 'bg-primary text-[hsl(var(--primary-foreground))]'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                Orbital
-              </button>
             </div>
           </div>
           <div className="h-[540px] lg:h-[680px] min-w-0 rounded-xl overflow-hidden border border-border">
@@ -635,6 +638,7 @@ const DashboardContent: React.FC<DashboardCommandCenterProps & { intelligenceDat
                 storms={stormEvents}
                 height="100%"
                 selectedLocation={{ lat: 33.05, lng: -96.75 }}
+                onSwitchToFreeStack={() => setMapEngine('orbital')}
               />
             ) : (
               <StormMap

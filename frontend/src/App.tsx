@@ -51,6 +51,7 @@ const HeliosIntelligencePage = lazy(() => import('./pages/intelligence/HeliosInt
 const IntelligencePage = lazy(() => import('./pages/intelligence/Intelligence'));
 const GeminiWorkspacePage = lazy(() => import('./pages/intelligence/GeminiWorkspace'));
 const SystemIntelligencePage = lazy(() => import('./pages/intelligence/SystemIntelligence'));
+const VisionAttestationPage = lazy(() => import('./pages/intelligence/VisionAttestation'));
 
 // Protected pages — calendar, documents, reporting
 const CalendarPage = lazy(() => import('./pages/Calendar'));
@@ -177,6 +178,7 @@ function App() {
           <Route path="intelligence" element={<IntelligencePage />} />
           <Route path="intelligence/gemini" element={<GeminiWorkspacePage />} />
           <Route path="intelligence/system" element={<SystemIntelligencePage />} />
+          <Route path="intelligence/vision" element={<VisionAttestationPage />} />
 
           {/* Storm Tracking (legacy alias — preserve query params like ?leadId= on redirect) */}
           <Route path="storm-tracking" element={<PreserveSearchRedirect to="/command" />} />

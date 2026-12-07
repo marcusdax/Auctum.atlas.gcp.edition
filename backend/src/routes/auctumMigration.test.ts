@@ -241,6 +241,13 @@ describe('AUCTUM GCP Edition Migration Integration Suite', () => {
     const list = (await listRes.json()) as any;
     assert.equal(list.encryption, 'AES-256-GCM');
     assert.equal(list.providers.length, 8);
+    const masternexEntry = list.providers.find((p: any) => p.id === 'MASTERNEX_API_KEY');
+    assert.ok(masternexEntry, 'MASTERNEX_API_KEY provider entry should exist');
+    assert.equal(
+      masternexEntry.docsUrl,
+      'https://github.com/marcusdax/MASTERNEX.os/blob/main/docs/MCP.md'
+    );
+    assert.ok(!masternexEntry.docsUrl.includes('auctum-atlas.com'));
 
     // SALES_REP blocked from modifying workspace API keys
     const repPut = await fetch(`${baseUrl}/settings/api-keys/FIRECRAWL_API_KEY`, {
@@ -286,5 +293,42 @@ describe('AUCTUM GCP Edition Migration Integration Suite', () => {
     assert.equal(ins.conversionWaterfall.length, 5);
     assert.equal(ins.hailPhysicsScatter.length, 8);
     assert.equal(ins.executiveInsights.length, 4);
+  });
+
+  it('serves PRV-01..PRV-05 zero-key map stack and executes zero-key Vision Attestation for any authenticated role', async () => {
+    const tilesRes = await fetch(`${baseUrl}/maps/tile-servers`, {
+      headers: { Authorization: `Bearer ${salesRepToken}` },
+    });
+    assert.equal(tilesRes.status, 200);
+    const tiles = (await tilesRes.json()) as any;
+    assert.equal(tiles.zeroKeyDefault, true);
+    assert.deepEqual(
+      tiles.freeProviders.map((p: any) => p.code),
+      ['PRV-01', 'PRV-02', 'PRV-03', 'PRV-04', 'PRV-05']
+    );
+    assert.ok(tiles.freeProviders.every((p: any) => p.zeroKeys === true));
+
+    // Vision Attestation & Zero-Shot Encoder accessible to non-admin roles without external API keys
+    const visionRes = await fetch(`${baseUrl}/intelligence/vision-attest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${salesRepToken}` },
+      body: JSON.stringify({
+        targetId: 'hail-shingle',
+        targetLabel: 'Hail-Bruised Architectural Roof',
+        propertyAddress: '201 N Ector Dr, Euless, TX 76039',
+        notes: '1.5 inch hail swath on south & west slopes',
+        coordinates: { lat: 32.8371, lng: -97.0942 },
+      }),
+    });
+    assert.equal(visionRes.status, 200);
+    const vision = (await visionRes.json()) as any;
+    assert.equal(vision.provenanceChain.protocol, 'AUCTUM-PROVENANCE-V1');
+    assert.equal(vision.provenanceChain.verifiableOffline, true);
+    assert.equal(vision.featureTensor.dimensions, 1024);
+    assert.equal(vision.featureTensor.spatialHeatmap.length, 4);
+    assert.ok(vision.featureTensor.topChannels.length >= 3);
+    assert.ok(vision.hailImpactDensity.hitsPer100SqFt >= 8);
+    assert.equal(vision.hailImpactDensity.exceedsCarrierThreshold, true);
+    assert.ok(Array.isArray(vision.inspection.detections) && vision.inspection.detections.length >= 2);
   });
 });

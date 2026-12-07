@@ -7,6 +7,7 @@
 import { Router } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { prisma } from '../prisma';
+import { runVisionAttestation } from '../services/visionAttestation';
 
 const router = Router();
 
@@ -119,6 +120,43 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
       },
     });
   } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /intelligence/vision-attest — Vision Attestation & Zero-Shot Encoder
+ * Available to all authenticated workspace users (works with Gemini multimodal OR zero-key tensor engine).
+ */
+router.post('/vision-attest', async (req: AuthRequest, res, next) => {
+  try {
+    const body = (req.body || {}) as {
+      imageBase64?: string;
+      mimeType?: string;
+      propertyAddress?: string;
+      notes?: string;
+      targetId?: string;
+      targetLabel?: string;
+      coordinates?: { lat: number; lng: number } | null;
+      prevChainHash?: string;
+    };
+    const result = await runVisionAttestation({
+      companyId: req.user?.companyId,
+      imageBase64: body.imageBase64,
+      mimeType: body.mimeType,
+      propertyAddress: body.propertyAddress,
+      notes: body.notes,
+      targetId: body.targetId,
+      targetLabel: body.targetLabel,
+      coordinates: body.coordinates ?? null,
+      prevChainHash: body.prevChainHash,
+    });
+    res.json(result);
+  } catch (error: any) {
+    if (error?.statusCode === 400 || error?.statusCode === 413) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
     next(error);
   }
 });

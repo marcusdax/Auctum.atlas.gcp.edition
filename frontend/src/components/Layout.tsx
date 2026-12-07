@@ -130,6 +130,7 @@ const Sidebar: React.FC<{
     { name: 'Marketing Studio', icon: <Megaphone size={18} />, path: '/marketing', adminOnly: false, section: 'Operations & Field' },
 
     // Intelligence & Admin Labs
+    { name: 'Vision Attestation', icon: <ScanLine size={18} />, path: '/intelligence/vision', adminOnly: false, section: 'Intelligence & Labs' },
     { name: 'Ecosystem Lab (Admin)', icon: <Cpu size={18} />, path: '/ecosystem', adminOnly: true, section: 'Intelligence & Labs' },
     { name: 'Intelligence Fusion', icon: <Brain size={18} />, path: '/intelligence', adminOnly: false, section: 'Intelligence & Labs' },
     { name: 'Gemini AI Hub', icon: <Sparkles size={18} />, path: '/intelligence/gemini', adminOnly: false, section: 'Intelligence & Labs' },

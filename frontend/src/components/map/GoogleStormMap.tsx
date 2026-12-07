@@ -443,23 +443,41 @@ const GoogleStormMapInner: React.FC<GoogleStormMapProps> = ({
   );
 };
 
-export const GoogleStormMap: React.FC<GoogleStormMapProps> = (props) => {
+export const GoogleStormMap: React.FC<GoogleStormMapProps & { onSwitchToFreeStack?: () => void }> = (props) => {
   const apiKey = getGoogleMapsApiKey();
 
   if (!isGoogleMapsConfigured()) {
     return (
       <div
         style={{ height: props.height || '100%' }}
-        className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[hsl(var(--background-accent))] p-6 text-center"
+        className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[hsl(var(--background-accent))] p-6 text-center"
       >
-        <AlertCircle className="h-6 w-6 text-[hsl(var(--red))]" />
+        <AlertCircle className="h-6 w-6 text-[hsl(var(--amber))]" />
         <p className="font-display text-base font-medium text-text-primary">
-          Google Maps API key not configured
+          Google Maps Platform is Optional &amp; Not Configured
         </p>
-        <p className="max-w-md text-xs text-text-secondary">
-          Provide <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> in the applet
-          environment to enable interactive Google Maps layers.
+        <p className="max-w-md text-xs text-text-secondary leading-relaxed">
+          Provide <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> (or save{' '}
+          <code className="font-mono">GOOGLE_MAPS_API_KEY</code> in Settings → API Keys Vault) to enable
+          Google Maps JS API layers — or continue using the built-in zero-key stack (PRV-01–PRV-05).
         </p>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          {props.onSwitchToFreeStack && (
+            <button
+              type="button"
+              onClick={props.onSwitchToFreeStack}
+              className="rounded-sm bg-[#8C2F22] px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F1F2EA] hover:bg-[#73251B]"
+            >
+              Use Free Zero-Key Stack (PRV-01–05)
+            </button>
+          )}
+          <a
+            href="/settings/api-keys"
+            className="rounded-sm border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-card))] px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-primary hover:border-[hsl(var(--primary))]"
+          >
+            Configure Google Key in Vault
+          </a>
+        </div>
       </div>
     );
   }

@@ -72,7 +72,13 @@ import { RiskHeatField, type PropertyDataPoint } from './StormMap/RiskHeatField'
 import type { StormEventSummary } from '../types/ai';
 import { useMapLayersStore } from '../stores/mapLayersStore';
 import Basemap, { useThemeMode } from '../map/Basemap';
-import { basemapOptions, defaultBasemap, type BasemapId } from '../map/basemapConfig';
+import {
+  basemapOptions,
+  defaultBasemap,
+  NEXRAD_ATTRIBUTION,
+  NEXRAD_FRAMES,
+  type BasemapId,
+} from '../map/basemapConfig';
 import './StormMap.css';
 
 const { Overlay } = LayersControl;
@@ -95,19 +101,22 @@ const SEVERITY_CONFIG: Record<
   Unknown: { color: '#6b7280', radius: 6, badgeClass: 'badge-info' },
 };
 
-/** Basemap choices come from src/map/basemap.ts (AUCTUM vector style, CARTO/Esri raster fallbacks). */
+/** Basemap choices come from src/map/basemapConfig.ts (PRV-01..PRV-03 zero-key stack + optional Google). */
 const BASEMAP_ICONS: Record<BasemapId, ReactNode> = {
   auctum: <Layers size={16} />,
   google: <MapPin size={16} />,
   light: <Sun size={16} />,
   dark: <Moon size={16} />,
+  liberty: <Layers size={16} />,
+  clarity: <Eye size={16} />,
+  'usgs-naip': <Map size={16} />,
+  sentinel2: <Satellite size={16} />,
   'google-satellite': <Satellite size={16} />,
   satellite: <Satellite size={16} />,
 };
 
-/** NWS radar & GOES satellite overlay configurations */
-const RADAR_URL = 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png';
-const RADAR_ATTRIBUTION = 'NEXRAD radar: NOAA NWS via Iowa Environmental Mesonet';
+/** PRV-04 NWS NEXRAD N0Q & GOES satellite overlay configurations */
+const RADAR_ATTRIBUTION = NEXRAD_ATTRIBUTION;
 const GOES_SATELLITE_URL =
   'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes-east-vis-1km-900913/{z}/{x}/{y}.png';
 const GOES_ATTRIBUTION = 'NOAA GOES-East / Iowa Environmental Mesonet';
@@ -147,6 +156,10 @@ interface StormMapProps {
   focus?: { center: { lat: number; lng: number }; zoom: number } | null;
   /** Copilot-controlled overlay visibility. Omitted keys leave existing behaviour untouched. */
   overlayVisibility?: { alertPolygons?: boolean; stormOutlines?: boolean; radar?: boolean };
+  /** Externally selected basemap (e.g. from PRV-01/02/03 provider switcher). */
+  requestedBasemap?: BasemapId | null;
+  /** Notifies parent when the user changes basemap from the map dropdown. */
+  onBasemapChange?: (id: BasemapId) => void;
 }
 
 /** Marker returned by GET /api/v1/maps/storm-markers */
@@ -725,6 +738,8 @@ const StormMap: React.FC<StormMapProps> = ({
   highlightLeadIds = [],
   focus = null,
   overlayVisibility,
+  requestedBasemap = null,
+  onBasemapChange,
 }) => {
   const {
     detectionLayers,
@@ -738,11 +753,17 @@ const StormMap: React.FC<StormMapProps> = ({
       : detectionLayers.nexrad;
   const setShowRadar = (next: boolean) => setDetectionLayer('nexrad', next);
 
-  // null = automatic: AUCTUM when configured, otherwise the free map that matches the app theme.
-  const [basemapChoice, setBasemapChoice] = useState<BasemapId | null>(null);
+  // null = automatic: AUCTUM when configured, otherwise the free OpenFreeMap vector style matching theme.
+  const [basemapChoice, setBasemapChoice] = useState<BasemapId | null>(requestedBasemap);
+  useEffect(() => {
+    if (requestedBasemap) setBasemapChoice(requestedBasemap);
+  }, [requestedBasemap]);
   const themeMode = useThemeMode();
   const baseLayerId: BasemapId = basemapChoice ?? defaultBasemap(themeMode);
   const [radarOpacity, setRadarOpacity] = useState(DEFAULT_RADAR_OPACITY);
+  const [nexradFrameId, setNexradFrameId] = useState<string>(NEXRAD_FRAMES[0].id);
+  const activeRadarFrame =
+    NEXRAD_FRAMES.find((f) => f.id === nexradFrameId) ?? NEXRAD_FRAMES[0];
   const [showMicroRings, setShowMicroRings] = useState(true);
 
   // Storm Intelligence overlay visibility (wired to shared mapLayersStore)
@@ -1127,7 +1148,11 @@ const StormMap: React.FC<StormMapProps> = ({
               icon: BASEMAP_ICONS[o.id],
             }))}
             value={baseLayerId}
-            onChange={(id: string) => setBasemapChoice(id as BasemapId)}
+            onChange={(id: string) => {
+              const next = id as BasemapId;
+              setBasemapChoice(next);
+              onBasemapChange?.(next);
+            }}
             label="Base map layer"
           />
         </div>
@@ -1136,7 +1161,7 @@ const StormMap: React.FC<StormMapProps> = ({
           <button
             className={`control-btn ${showRadar ? 'radar-active' : ''}`}
             onClick={() => setShowRadar(!showRadar)}
-            title={showRadar ? 'Hide radar overlay' : 'Show radar overlay'}
+            title={showRadar ? 'Hide PRV-04 IEM NEXRAD N0Q radar' : 'Show PRV-04 IEM NEXRAD N0Q radar'}
             aria-label={showRadar ? 'Hide radar overlay' : 'Show radar overlay'}
             aria-pressed={showRadar}
           >
@@ -1165,12 +1190,12 @@ const StormMap: React.FC<StormMapProps> = ({
           </button>
         </div>
 
-        {/* Radar intensity slider (only when radar is visible) */}
+        {/* PRV-04 IEM NEXRAD N0Q intensity & live/archival selector */}
         {showRadar && (
-          <div className="radar-control-panel" aria-label="Radar intensity">
+          <div className="radar-control-panel" aria-label="PRV-04 IEM NEXRAD N0Q radar controls">
             <label className="radar-slider-label">
               <Wind size={14} aria-hidden />
-              <span>Radar intensity</span>
+              <span>NEXRAD N0Q</span>
               <span className="radar-opacity-value">
                 {Math.round(radarOpacity * 100)}%
               </span>
@@ -1187,6 +1212,22 @@ const StormMap: React.FC<StormMapProps> = ({
               }
               className="radar-slider-input"
             />
+            <div className="mt-1.5 flex flex-wrap gap-1" role="group" aria-label="NEXRAD archival frame">
+              {NEXRAD_FRAMES.map((frame) => (
+                <button
+                  key={frame.id}
+                  type="button"
+                  onClick={() => setNexradFrameId(frame.id)}
+                  className={`rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider transition-colors ${
+                    nexradFrameId === frame.id
+                      ? 'border-[#8C2F22] bg-[#8C2F22] text-[#F1F2EA]'
+                      : 'border-white/15 bg-black/30 text-white/75 hover:text-white'
+                  }`}
+                >
+                  {frame.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -1260,14 +1301,14 @@ const StormMap: React.FC<StormMapProps> = ({
       >
         <MapInstanceCapture onReady={setMainMap} />
 
-        {/* Base map (selected via the custom dropdown above) */}
+        {/* Base map (selected via the custom dropdown or PRV-01/02/03 provider cards) */}
         <Basemap id={basemapChoice ?? undefined} />
 
-        {/* NWS radar overlay (toggled + opacity controlled above) */}
+        {/* PRV-04 IEM NEXRAD N0Q live & archival radar overlay */}
         {showRadar && (
           <TileLayer
-            key="radar"
-            url={RADAR_URL}
+            key={`radar-${activeRadarFrame.id}`}
+            url={activeRadarFrame.url}
             attribution={RADAR_ATTRIBUTION}
             opacity={radarOpacity}
             maxZoom={15}

@@ -1,14 +1,17 @@
 /**
- * <PlacesAutocomplete /> — Google Places (New) address typeahead.
+ * <PlacesAutocomplete /> — Hybrid Zero-Key Photon OSM (PRV-05) + optional Google Places typeahead.
  *
- * Uses modern AutocompleteSuggestion.fetchAutocompleteSuggestions + AutocompleteSessionToken
- * + Place.fetchFields when the Google Maps JS API key is configured in the browser,
- * and falls back cleanly to the backend Places (New) proxy (/api/v1/google-maps/autocomplete).
+ * Resolution order:
+ *  1. Google Places (New) JS SDK when VITE_GOOGLE_MAPS_API_KEY is configured and loaded.
+ *  2. Backend Google Places proxy (/api/v1/google-maps/autocomplete) only if Google is active;
+ *     otherwise immediately uses PRV-05 Photon OpenStreetMap Geocoder (Komoot) — ZERO KEYS.
+ *  3. Any Google proxy error (e.g. 503 when optional key is unset) falls back transparently to Photon.
  */
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
 import { isGoogleMapsConfigured } from '../services/googleMaps';
+import { searchPhotonAddresses } from '../services/photonGeocoder';
 import { MapPin, Loader2, X } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -16,6 +19,7 @@ export interface PlaceResult {
   address: string;
   lat: number;
   lng: number;
+  provider?: 'PRV-05' | 'google';
 }
 
 interface Prediction {
@@ -23,6 +27,9 @@ interface Prediction {
   description: string;
   mainText: string;
   secondaryText: string;
+  lat?: number;
+  lng?: number;
+  source: 'google_sdk' | 'google_proxy' | 'photon';
   suggestionRef?: google.maps.places.AutocompleteSuggestion;
 }
 
@@ -35,6 +42,7 @@ interface PlacesAutocompleteProps {
   disabled?: boolean;
   id?: string;
   className?: string;
+  preferZeroKey?: boolean;
 }
 
 let sessionTokenCounter = 0;
@@ -52,23 +60,26 @@ export default function PlacesAutocomplete({
   disabled = false,
   id,
   className,
+  preferZeroKey = false,
 }: PlacesAutocompleteProps) {
-  const [proxyPredictions, setProxyPredictions] = useState<Prediction[]>([]);
-  const [proxyLoading, setProxyLoading] = useState(false);
+  const [fallbackPredictions, setFallbackPredictions] = useState<Prediction[]>([]);
+  const [fallbackLoading, setFallbackLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const [sessionToken] = useState(newSessionToken);
+  const [activeProvider, setActiveProvider] = useState<'google' | 'photon'>('photon');
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const abortRef = useRef<AbortController | null>(null);
   const suppressFetchRef = useRef(false);
 
-  const sdkEnabled = isGoogleMapsConfigured();
+  const sdkEnabled = !preferZeroKey && isGoogleMapsConfigured();
   const {
     placesLib,
     suggestions: sdkSuggestions,
     isLoading: sdkLoading,
     resetSession,
-  } = useAutocompleteSuggestions(suppressFetchRef.current ? '' : value);
+  } = useAutocompleteSuggestions(sdkEnabled && !suppressFetchRef.current ? value : '');
 
   const usingSdk = Boolean(sdkEnabled && placesLib);
 
@@ -83,46 +94,117 @@ export default function PlacesAutocomplete({
           description: pred.text.text,
           mainText: pred.mainText?.text || pred.text.text,
           secondaryText: pred.secondaryText?.text || '',
+          source: 'google_sdk' as const,
           suggestionRef: s,
         };
       });
   }, [usingSdk, sdkSuggestions]);
 
-  const predictions = usingSdk ? sdkPredictions : proxyPredictions;
-  const isLoading = usingSdk ? sdkLoading : proxyLoading;
+  const predictions = usingSdk ? sdkPredictions : fallbackPredictions;
+  const isLoading = usingSdk ? sdkLoading : fallbackLoading;
 
   useEffect(() => {
     if (usingSdk) {
+      setActiveProvider('google');
       setIsOpen(sdkPredictions.length > 0 && !suppressFetchRef.current);
       setHighlightIndex(-1);
     }
   }, [usingSdk, sdkPredictions.length]);
 
-  const fetchProxyPredictions = useCallback(
+  const fetchFallbackPredictions = useCallback(
     async (input: string) => {
       if (usingSdk) return;
-      if (input.length < 3) {
-        setProxyPredictions([]);
+      if (input.trim().length < 3) {
+        setFallbackPredictions([]);
         setIsOpen(false);
         return;
       }
-      setProxyLoading(true);
+
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      setFallbackLoading(true);
+
       try {
-        const { data } = await api.get('/google-maps/autocomplete', {
-          params: { input, sessiontoken: sessionToken },
-        });
-        const preds: Prediction[] = data.predictions ?? [];
-        setProxyPredictions(preds);
-        setIsOpen(preds.length > 0);
-        setHighlightIndex(-1);
+        // 1. Primary Zero-Key PRV-05 Photon OpenStreetMap Geocoder (Komoot)
+        const photonHits = await searchPhotonAddresses(input, 6, ctrl.signal);
+        if (ctrl.signal.aborted) return;
+
+        if (photonHits.length > 0) {
+          const preds: Prediction[] = photonHits.map((hit) => ({
+            placeId: hit.id,
+            description: hit.address,
+            mainText: hit.mainText,
+            secondaryText: hit.secondaryText,
+            lat: hit.lat,
+            lng: hit.lng,
+            source: 'photon',
+          }));
+          setActiveProvider('photon');
+          setFallbackPredictions(preds);
+          setIsOpen(true);
+          setHighlightIndex(-1);
+          return;
+        }
+
+        // 2. Fallback to backend PRV-05 Photon proxy if direct browser request returned empty
+        try {
+          const { data } = await api.get('/maps/geocode', {
+            params: { q: input, limit: 6 },
+            signal: ctrl.signal,
+          });
+          const rows = Array.isArray(data?.results) ? data.results : [];
+          if (rows.length > 0) {
+            setActiveProvider('photon');
+            setFallbackPredictions(
+              rows.map((r: any) => ({
+                placeId: r.id,
+                description: r.address,
+                mainText: r.mainText || r.address,
+                secondaryText: r.secondaryText || '',
+                lat: r.lat,
+                lng: r.lng,
+                source: 'photon' as const,
+              }))
+            );
+            setIsOpen(true);
+            setHighlightIndex(-1);
+            return;
+          }
+        } catch {
+          // continue to optional Google proxy fallback below
+        }
+
+        // 3. Optional Google Places proxy if server has GOOGLE_MAPS_API_KEY configured
+        if (!preferZeroKey) {
+          const { data } = await api.get('/google-maps/autocomplete', {
+            params: { input, sessiontoken: sessionToken },
+            signal: ctrl.signal,
+          });
+          const preds: Prediction[] = (data.predictions ?? []).map((p: any) => ({
+            ...p,
+            source: 'google_proxy' as const,
+          }));
+          setActiveProvider('google');
+          setFallbackPredictions(preds);
+          setIsOpen(preds.length > 0);
+          setHighlightIndex(-1);
+        } else {
+          setFallbackPredictions([]);
+          setIsOpen(false);
+        }
       } catch {
-        setProxyPredictions([]);
-        setIsOpen(false);
+        if (!ctrl.signal.aborted) {
+          setFallbackPredictions([]);
+          setIsOpen(false);
+        }
       } finally {
-        setProxyLoading(false);
+        if (!ctrl.signal.aborted) {
+          setFallbackLoading(false);
+        }
       }
     },
-    [sessionToken, usingSdk]
+    [preferZeroKey, sessionToken, usingSdk]
   );
 
   const handleInputChange = (text: string) => {
@@ -130,14 +212,24 @@ export default function PlacesAutocomplete({
     onChange(text);
     if (usingSdk) return;
     clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => fetchProxyPredictions(text), 300);
+    debounceRef.current = setTimeout(() => void fetchFallbackPredictions(text), 260);
   };
 
   const handleSelect = async (pred: Prediction) => {
     suppressFetchRef.current = true;
     onChange(pred.description);
-    setProxyPredictions([]);
+    setFallbackPredictions([]);
     setIsOpen(false);
+
+    if (pred.source === 'photon' && pred.lat != null && pred.lng != null) {
+      onPlaceSelect?.({
+        address: pred.description,
+        lat: pred.lat,
+        lng: pred.lng,
+        provider: 'PRV-05',
+      });
+      return;
+    }
 
     if (usingSdk && pred.suggestionRef?.placePrediction) {
       try {
@@ -152,6 +244,7 @@ export default function PlacesAutocomplete({
             address: formatted,
             lat: place.location.lat(),
             lng: place.location.lng(),
+            provider: 'google',
           });
         }
         resetSession();
@@ -171,10 +264,11 @@ export default function PlacesAutocomplete({
           address: data.formattedAddress ?? pred.description,
           lat: data.lat,
           lng: data.lng,
+          provider: 'google',
         });
       }
     } catch {
-      // Still set address text even if details fail
+      // Still keep address text even if details fail
     }
   };
 
@@ -204,7 +298,13 @@ export default function PlacesAutocomplete({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => () => clearTimeout(debounceRef.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
+    },
+    []
+  );
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -223,7 +323,7 @@ export default function PlacesAutocomplete({
           aria-autocomplete="list"
           aria-expanded={isOpen}
           className={clsx(
-            'w-full rounded-lg border bg-[hsl(var(--background))] py-2 pl-9 pr-8 text-sm text-text-primary placeholder-[hsl(var(--text-tertiary))] transition-colors focus:outline-none focus:ring-1',
+            'w-full rounded-sm border bg-[hsl(var(--background))] py-2 pl-9 pr-8 text-sm text-text-primary placeholder-[hsl(var(--text-tertiary))] transition-colors focus:outline-none focus:ring-1',
             hasError
               ? 'border-red focus:border-red focus:ring-red/20'
               : 'border-border focus:border-primary focus:ring-primary/20',
@@ -239,7 +339,7 @@ export default function PlacesAutocomplete({
             onClick={() => {
               suppressFetchRef.current = false;
               onChange('');
-              setProxyPredictions([]);
+              setFallbackPredictions([]);
               resetSession();
               setIsOpen(false);
             }}
@@ -254,7 +354,7 @@ export default function PlacesAutocomplete({
       {isOpen && predictions.length > 0 && (
         <ul
           role="listbox"
-          className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-border bg-[hsl(var(--background-card))] shadow-lg"
+          className="absolute z-50 mt-1 w-full overflow-hidden rounded-sm border border-border bg-[hsl(var(--background-card))] shadow-lg"
         >
           {predictions.map((pred, i) => (
             <li
@@ -279,8 +379,10 @@ export default function PlacesAutocomplete({
               </div>
             </li>
           ))}
-          <li className="border-t border-border px-3 py-1.5 text-right text-[10px] text-text-tertiary">
-            Powered by Google
+          <li className="border-t border-border px-3 py-1.5 text-right font-mono text-[10px] text-text-tertiary">
+            {activeProvider === 'google'
+              ? 'Powered by Google Places'
+              : 'PRV-05 · Photon OSM Geocoder (Komoot) · ✓ ZERO KEYS'}
           </li>
         </ul>
       )}

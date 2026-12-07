@@ -8,14 +8,15 @@
  *  - Storm-intel event outlines from GET /storm-intel/overview on the map
  *  - AI-offline graceful mode (status endpoint unreachable ⇒ panels show "AI offline")
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
-import { Layers, RefreshCw, WifiOff, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Layers, RefreshCw, Scan, WifiOff, X } from 'lucide-react';
 import { api } from '../services/api';
 import { aiApi } from '../services/ai';
 import StormMap from '../components/StormMap';
 import GoogleStormMap from '../components/map/GoogleStormMap';
+import PlacesAutocomplete, { type PlaceResult } from '../components/PlacesAutocomplete';
 import Button from '../components/ui/Button';
 import Card, { Badge, type BadgeVariant } from '../components/ui/Card';
 import StormBriefCard from '../components/ai/StormBriefCard';
@@ -25,6 +26,9 @@ import MapToLeadsDemoPanel from '../components/intelligence/MapToLeadsDemoPanel'
 import StormLayerToggles from '../components/intelligence/StormLayerToggles';
 import { NoaaWeatherWebhookRail } from '../components/storm/NoaaWeatherWebhookRail';
 import { ViewportParcelRunner } from '../components/storm/ViewportParcelRunner';
+import { FREE_GEOSPATIAL_PROVIDERS, type BasemapId } from '../map/basemapConfig';
+import { isGoogleMapsConfigured } from '../services/googleMaps';
+import { useMapLayersStore } from '../stores/mapLayersStore';
 import {
   filterActiveStorms,
   filterStormEvents,
@@ -93,7 +97,13 @@ const StormTracking: React.FC = () => {
   );
   const [selectedEvent, setSelectedEvent] = useState<StormEventSummary | null>(null);
   const [overlays, setOverlays] = useState({ alertPolygons: true, stormOutlines: true });
-  const [mapEngine, setMapEngine] = useState<'google' | 'orbital'>('google');
+  const [mapEngine, setMapEngine] = useState<'orbital' | 'google'>('orbital');
+  const [requestedBasemap, setRequestedBasemap] = useState<BasemapId>('liberty');
+  const [parcelQuery, setParcelQuery] = useState('');
+  const [selectedParcelLabel, setSelectedParcelLabel] = useState('');
+  const geocoderBoxRef = useRef<HTMLDivElement>(null);
+  const { detectionLayers, setDetectionLayer } = useMapLayersStore();
+  const googleClientReady = isGoogleMapsConfigured();
 
   // ── Data: legacy NOAA active alerts (preserved query key) ────────────────
   const {
@@ -518,40 +528,134 @@ const StormTracking: React.FC = () => {
             onClearPlan={handleClearPlan}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {plan?.center ? (
-              <p className="text-xs text-text-tertiary" aria-live="polite">
-                Map focused on {formatLatLng(plan.center.lat, plan.center.lng)} · zoom{' '}
-                {planFocus(plan)?.zoom ?? '—'}
-              </p>
-            ) : (
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-tertiary">
-                Active Map Engine: {mapEngine === 'google' ? 'Google Maps JS API' : 'Orbital Radar'}
-              </p>
-            )}
-            <div className="inline-flex rounded-sm border border-border bg-[hsl(var(--background-card))] p-0.5">
-              <button
-                type="button"
-                onClick={() => setMapEngine('google')}
-                className={`rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
-                  mapEngine === 'google'
-                    ? 'bg-primary text-[hsl(var(--primary-foreground))]'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                Google Maps
-              </button>
-              <button
-                type="button"
-                onClick={() => setMapEngine('orbital')}
-                className={`rounded-sm px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
-                  mapEngine === 'orbital'
-                    ? 'bg-primary text-[hsl(var(--primary-foreground))]'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                Orbital Radar
-              </button>
+          {/* ── PRV-05 Photon Instant Parcel & Street Search + Engine Toggle ── */}
+          <div className="rounded-sm border border-border bg-[hsl(var(--background-card))] p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-secondary">
+                  {mapEngine === 'orbital'
+                    ? 'Active Engine: Free Zero-Key Geospatial Stack (PRV-01 – PRV-05)'
+                    : 'Active Engine: Google Maps Platform (Optional)'}
+                </p>
+                {plan?.center && (
+                  <span className="font-mono text-[10px] text-text-tertiary" aria-live="polite">
+                    · {formatLatLng(plan.center.lat, plan.center.lng)} (z{planFocus(plan)?.zoom ?? '—'})
+                  </span>
+                )}
+              </div>
+              <div className="inline-flex rounded-sm border border-border bg-[hsl(var(--background-elevated))] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMapEngine('orbital')}
+                  className={`rounded-sm px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors ${
+                    mapEngine === 'orbital'
+                      ? 'bg-[#8C2F22] text-[#F1F2EA]'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  Free Zero-Key Maps (PRV-01–05)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMapEngine('google')}
+                  className={`rounded-sm px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors ${
+                    mapEngine === 'google'
+                      ? 'bg-primary text-[hsl(var(--primary-foreground))]'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  Google Maps {googleClientReady ? '(Active)' : '(Optional)'}
+                </button>
+              </div>
+            </div>
+
+            <div ref={geocoderBoxRef} className="flex flex-wrap items-center gap-2">
+              <div className="min-w-[240px] flex-1">
+                <PlacesAutocomplete
+                  id="storm-photon-parcel-search"
+                  value={parcelQuery}
+                  onChange={setParcelQuery}
+                  preferZeroKey={mapEngine === 'orbital'}
+                  placeholder="PRV-05 Instant Parcel & Street Address Search (Photon OSM · Zero Keys)…"
+                  onPlaceSelect={(place: PlaceResult) => {
+                    setSelectedParcelLabel(place.address);
+                    setFocus({ center: { lat: place.lat, lng: place.lng }, zoom: 18 });
+                    handleMapClick(place.lat, place.lng);
+                    if (mapEngine === 'orbital') {
+                      setRequestedBasemap('clarity');
+                    }
+                  }}
+                />
+              </div>
+              {selectedLocation && (
+                <Link
+                  to={`/intelligence/vision?address=${encodeURIComponent(
+                    selectedParcelLabel || `${selectedLocation.lat.toFixed(5)}, ${selectedLocation.lon.toFixed(5)}`
+                  )}&lat=${selectedLocation.lat.toFixed(6)}&lng=${selectedLocation.lon.toFixed(6)}`}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-sm border border-[#8C2F22]/40 bg-[#8C2F22]/10 px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8C2F22] hover:bg-[#8C2F22] hover:text-[#F1F2EA] dark:text-[#f29d92]"
+                >
+                  <Scan size={13} aria-hidden="true" />
+                  Inspect in Vision Attestation
+                </Link>
+              )}
+            </div>
+
+            {/* ── PRV-01 through PRV-05 Zero-Key Provider Switcher Cards ── */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
+              {FREE_GEOSPATIAL_PROVIDERS.map((prv) => {
+                const isActive =
+                  mapEngine === 'orbital' &&
+                  ((prv.code === 'PRV-01' &&
+                    (requestedBasemap === 'liberty' || requestedBasemap === 'light' || requestedBasemap === 'dark')) ||
+                    (prv.code === 'PRV-02' &&
+                      (requestedBasemap === 'clarity' || requestedBasemap === 'usgs-naip')) ||
+                    (prv.code === 'PRV-03' && requestedBasemap === 'sentinel2') ||
+                    (prv.code === 'PRV-04' && detectionLayers.nexrad) ||
+                    (prv.code === 'PRV-05' && Boolean(selectedParcelLabel)));
+
+                return (
+                  <button
+                    key={prv.code}
+                    type="button"
+                    onClick={() => {
+                      setMapEngine('orbital');
+                      if (prv.basemapId) {
+                        setRequestedBasemap(prv.basemapId);
+                      } else if (prv.code === 'PRV-04') {
+                        setDetectionLayer('nexrad', !detectionLayers.nexrad);
+                      } else if (prv.code === 'PRV-05') {
+                        const input = geocoderBoxRef.current?.querySelector('input');
+                        input?.focus();
+                      }
+                    }}
+                    className={`flex flex-col justify-between rounded-sm border p-2.5 text-left transition-colors ${
+                      isActive
+                        ? 'border-[#8C2F22] bg-[#8C2F22]/10'
+                        : 'border-border bg-[hsl(var(--background-elevated))] hover:border-[hsl(var(--border-hover))]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-[#8C2F22] dark:text-[#d9b464]">
+                          {prv.code}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 rounded-sm bg-[hsl(var(--emerald))]/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[hsl(var(--emerald))]">
+                          <CheckCircle2 size={9} aria-hidden="true" /> ZERO KEYS
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] font-semibold leading-tight text-text-primary">
+                        {prv.name}
+                      </p>
+                      <p className="mt-0.5 text-[10px] leading-snug text-text-secondary">
+                        {prv.capability}
+                      </p>
+                    </div>
+                    <p className="mt-1.5 border-t border-border/60 pt-1 font-mono text-[9px] text-text-tertiary">
+                      {prv.detail}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -564,6 +668,7 @@ const StormTracking: React.FC = () => {
                 focus={focus}
                 onMapClick={handleMapClick}
                 selectedLocation={updatedLocation}
+                onSwitchToFreeStack={() => setMapEngine('orbital')}
                 height="100%"
               />
             ) : (
@@ -576,6 +681,8 @@ const StormTracking: React.FC = () => {
                 overlayVisibility={overlayVisibility}
                 onMapClick={handleMapClick}
                 selectedLocation={updatedLocation}
+                requestedBasemap={requestedBasemap}
+                onBasemapChange={setRequestedBasemap}
                 height="100%"
               />
             )}

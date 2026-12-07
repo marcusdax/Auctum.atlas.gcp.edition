@@ -42,7 +42,7 @@ const COMMAND_ROUTES: CommandItem[] = [
   { id: 'command', label: 'Command & Storm Map', section: 'Operations', path: '/command', keywords: 'storm tracking radar weather alerts google maps', icon: Radio },
   { id: 'fieldwright', label: 'Fieldwright Spatial Instrument', section: 'Operations', path: '/fieldwright', keywords: 'fieldwright roofstructnet sam2 obm 3dgs spatial survey merkle seal takeoff', icon: ScanLine },
   { id: 'firecrawl-property', label: 'Firecrawl Property & Homeowner Lookup', section: 'Intelligence', path: '/ecosystem?tab=firecrawl', keywords: 'firecrawl address homeowner parcel owner appraisal enrich scrape', icon: Globe },
-  { id: 'perception-vision', label: 'Perception Vision Studio (PE / Transformers)', section: 'Intelligence', path: '/ecosystem?tab=perception', keywords: 'perception models transformers photo roof hail damage xactimate bounding box', icon: Scan },
+  { id: 'perception-vision', label: 'Vision Attestation & Zero-Shot Encoder', section: 'Intelligence', path: '/intelligence/vision', keywords: 'vision attestation zero-shot encoder perception tensor hail density provenance roof damage xactimate', icon: Scan },
   { id: 'superpowers-audit', label: 'Superpowers Flow & Design Audit', section: 'Intelligence', path: '/ecosystem?tab=superpowers', keywords: 'superpowers impeccable audit links workflow qa gates', icon: Wrench },
   { id: 'ecosystem', label: 'Ecosystem & ODASI Lab', section: 'Intelligence', path: '/ecosystem', keywords: 'odasi demographics renovation roi firecrawl kdense masternex agui notebook', icon: FlaskConical },
   { id: 'intelligence', label: 'Intelligence Hub', section: 'Intelligence', path: '/intelligence', keywords: 'fusion ai overview', icon: Brain },
@@ -65,6 +65,7 @@ const COMMAND_ROUTES: CommandItem[] = [
   { id: 'portal', label: 'Partner Portal', section: 'Portal', path: '/portal', keywords: 'partner fieldwright', icon: Zap },
   { id: 'settings-company', label: 'Company Settings', section: 'Settings', path: '/settings/company', keywords: 'organization profile', icon: Settings },
   { id: 'settings-users', label: 'Users Management', section: 'Settings', path: '/settings/users', keywords: 'team roles', icon: Users },
+  { id: 'settings-api-keys', label: 'API Keys & Connector Vault', section: 'Settings', path: '/settings/api-keys', keywords: 'api keys vault masternex google maps gemini zero keys', icon: Settings },
   { id: 'settings-integrations', label: 'Integrations Settings', section: 'Settings', path: '/settings/integrations', keywords: 'webhooks cloud integrations', icon: Settings },
   { id: 'settings-ai', label: 'AI Gateway Settings', section: 'Settings', path: '/settings/ai', keywords: 'providers models api', icon: Cpu },
 ];

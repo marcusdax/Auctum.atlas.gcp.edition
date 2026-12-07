@@ -2,7 +2,7 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps
+RUN if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps --no-audit --no-fund; fi
 
 COPY . .
 # Public build-time settings (baked into the bundle; never put server secrets here).
@@ -17,7 +17,7 @@ RUN npm run build:dev
 FROM node:22-alpine AS storybook
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps --legacy-peer-deps
+RUN if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps --no-audit --no-fund; fi
 COPY . .
 EXPOSE 6006
 CMD ["npm", "run", "storybook"]

@@ -3,6 +3,7 @@ import { Router, Response, NextFunction } from 'express';
 import { Type } from '@google/genai';
 import { AuthRequest, requireRole } from '../middleware/auth';
 import { GeminiConfigError, getAiClient } from '../services/gemini/client';
+import { runVisionAttestation } from '../services/visionAttestation';
 
 const router = Router();
 
@@ -830,135 +831,35 @@ STRICT ACCURACY & PRIVACY RULES:
  */
 router.post('/perception-inspect', async (req: AuthRequest, res, next) => {
   try {
-    const ai = getAiClient();
-    const {
-      imageBase64,
-      mimeType,
-      propertyAddress,
-      notes,
-    } = req.body as {
+    const body = (req.body || {}) as {
       imageBase64?: string;
       mimeType?: string;
       propertyAddress?: string;
       notes?: string;
+      targetId?: string;
+      targetLabel?: string;
+      coordinates?: { lat: number; lng: number } | null;
+      prevChainHash?: string;
     };
 
-    const cleanAddress = String(propertyAddress ?? '').trim().slice(0, 260);
-    const cleanNotes = String(notes ?? '').trim().slice(0, 1200);
-    const cleanBase64 = String(imageBase64 ?? '')
-      .replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '')
-      .trim();
-
-    if (!cleanBase64 && !cleanNotes) {
-      res.status(400).json({ error: 'Upload a roof/exterior photo or provide inspection observations.' });
-      return;
-    }
-
-    if (cleanBase64.length > 10_500_000) {
-      res.status(413).json({ error: 'Image payload too large. Please upload an image under 7 MB.' });
-      return;
-    }
-
-    const allowedMime = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-    const safeMime = mimeType && allowedMime.has(mimeType) ? mimeType : 'image/jpeg';
-
-    const instructionText = `You are AUCTUM Atlas's Perception Studio — inspired by Meta Perception Encoder (PE-Spatial dense localization + PerceptionLM visual reasoning) and Hugging Face Transformers zero-shot visual classification pipelines for roofing and storm damage underwriting.
-Property Address: ${cleanAddress || 'Unspecified inspection site'}
-Inspector Notes: ${cleanNotes || 'Standard hail/wind/roof envelope inspection'}
-
-Analyze the visual evidence (or field notes if text-only) and return:
-1. Dense spatial detections with normalized bounding boxes [ymin, xmin, ymax, xmax] on a 0-1000 scale (e.g. hail_bruising, creased_shingle, granule_loss, lifted_flashing, ridge_damage, gutter_dent, soft_metal_hit, pipe_boot_crack, valley_wear).
-2. Zero-shot roof material & pitch classification with calibrated confidence (0-100).
-3. Overall damage severity ('NONE' | 'MINOR' | 'MODERATE' | 'SEVERE' | 'EXTREME') and repair vs. full replacement recommendation.
-4. Xactimate-aligned line-item scope recommendations with realistic quantities, units (SQ, LF, EA), and unit prices.
-5. Clear adjuster-ready supplement justification prose.`;
-
-    const parts: any[] = [];
-    if (cleanBase64) {
-      parts.push({
-        inlineData: {
-          mimeType: safeMime,
-          data: cleanBase64,
-        },
-      });
-    }
-    parts.push({ text: instructionText });
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-neon',
-      contents: { parts },
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            summary: { type: Type.STRING },
-            severity: { type: Type.STRING },
-            recommendedAction: { type: Type.STRING },
-            materialClassification: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  label: { type: Type.STRING },
-                  confidencePct: { type: Type.NUMBER },
-                },
-              },
-            },
-            estimatedPitch: { type: Type.STRING },
-            detections: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  label: { type: Type.STRING },
-                  category: { type: Type.STRING },
-                  confidencePct: { type: Type.NUMBER },
-                  severity: { type: Type.STRING },
-                  box2d: {
-                    type: Type.ARRAY,
-                    items: { type: Type.NUMBER },
-                  },
-                  evidenceNote: { type: Type.STRING },
-                },
-              },
-            },
-            xactimateScope: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  code: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  category: { type: Type.STRING },
-                  quantity: { type: Type.NUMBER },
-                  unit: { type: Type.STRING },
-                  unitPriceUsd: { type: Type.NUMBER },
-                },
-              },
-            },
-            supplementJustification: { type: Type.STRING },
-          },
-        },
-      },
+    const result = await runVisionAttestation({
+      companyId: req.user?.companyId,
+      imageBase64: body.imageBase64,
+      mimeType: body.mimeType,
+      propertyAddress: body.propertyAddress,
+      notes: body.notes,
+      targetId: body.targetId,
+      targetLabel: body.targetLabel,
+      coordinates: body.coordinates ?? null,
+      prevChainHash: body.prevChainHash,
     });
 
-    const inspection = JSON.parse((response.text ?? '{}').trim() || '{}');
-    const inspectedAt = new Date().toISOString();
-    const imageHash = cleanBase64 ? sha256Hex(cleanBase64.slice(0, 65536)) : sha256Hex(cleanNotes);
-    const evidenceHash = sha256Hex({ imageHash, cleanAddress, inspection, inspectedAt });
-
-    res.json({
-      model: 'gemini-4-neon',
-      pipeline: 'PE-Spatial + PerceptionLM + Transformers Zero-Shot',
-      hasImage: Boolean(cleanBase64),
-      inspectedAt,
-      imageHash,
-      evidenceHash,
-      inspection,
-    });
-  } catch (err) {
+    res.json(result);
+  } catch (err: any) {
+    if (err?.statusCode === 400 || err?.statusCode === 413) {
+      res.status(err.statusCode).json({ error: err.message });
+      return;
+    }
     handleEcosystemError(err, res, next);
   }
 });

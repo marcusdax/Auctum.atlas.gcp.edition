@@ -132,5 +132,13 @@ export default function Basemap({ id, raster = false }: BasemapProps) {
     return <VectorBasemap key={vector.url} styleUrl={vector.url} attribution={vector.attribution} onFail={onFail} />;
   }
   const source = rasterFor(chosen, theme);
-  return <TileLayer key={source.url} url={source.url} attribution={source.attribution} maxZoom={source.maxZoom} />;
+  return (
+    <TileLayer
+      key={source.url}
+      url={source.url}
+      attribution={source.attribution}
+      maxZoom={source.maxZoom}
+      maxNativeZoom={source.maxNativeZoom ?? source.maxZoom}
+    />
+  );
 }
