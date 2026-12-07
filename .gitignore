@@ -1,0 +1,36 @@
+# Dependencies / build output
+node_modules/
+**/node_modules/
+dist/
+build/
+storybook-static/
+coverage/
+.loki/
+.playwright-mcp/
+.sixth/
+*.log
+logs/
+**/logs/
+backend/uploads/
+uploads/
+user_input_files/
+frontend/bundle-analysis.html
+frontend/*.timestamp-*.mjs
+# Local verification artifacts
+runs/
+backend/_tmp*.ts
+# Secrets & local env
+.env
+.env.local
+*.local
+backend/test-audit-creds.json
+# OS
+.DS_Store
+Thumbs.db
+# Stale duplicate checkout kept for history only
+atlas-helios-platform/
+
+# Local database backups (contain customer data)
+backups/
+# Built Android debug APKs (large binaries; distribute outside git)
+frontend/public/downloads/*.apk

@@ -1,0 +1,6 @@
+{
+  "name": "AUCTUM · ATLAS",
+  "description": "AUCTUM ATLAS — storm intelligence and contractor CRM. Verified, from origin: storm briefs, map copilot, leads, jobs, estimates and field-ready scheduling.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

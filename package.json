@@ -1,0 +1,51 @@
+{
+  "name": "roofpro-crm",
+  "version": "1.2.0",
+  "description": "RoofPro CRM - Modern roofing contractor CRM competing with AccuLynx",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "([ -f packages/atlas-trust/dist/index.js ] || npm run build --workspace=@atlas/trust) && ([ -f frontend/dist/index.html ] || npm --prefix frontend run build:dev) && npm --prefix backend run serve",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm run build --workspace=@atlas/trust && npm --prefix backend run db:generate && npm --prefix backend run build && npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "db:generate": "npm --prefix backend run db:generate",
+    "db:push": "npm --prefix backend run db:push",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "db:studio": "npm --prefix backend run db:studio",
+    "start": "npm run build --workspace=@atlas/trust && npm --prefix backend run start",
+    "start:backend": "npm --prefix backend run start",
+    "start:frontend": "npm --prefix frontend run start",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "test:all": "npm --prefix backend test && npm --prefix frontend exec -- vitest run",
+    "seed:demo": "npm --prefix backend run seed:demo",
+    "launch": "powershell -ExecutionPolicy Bypass -File ./scripts/launch.ps1",
+    "stop": "powershell -ExecutionPolicy Bypass -File ./scripts/stop.ps1",
+    "smoke": "powershell -ExecutionPolicy Bypass -File ./scripts/smoke.ps1",
+    "stack:up": "docker compose up -d --build",
+    "stack:down": "docker compose down",
+    "stack:logs": "docker compose logs -f --tail=120",
+    "stack:ps": "docker compose ps"
+  },
+  "keywords": [
+    "roofing-crm",
+    "contractor-management",
+    "storm-tracking",
+    "estimating",
+    "scheduling",
+    "roofpro"
+  ],
+  "author": "RoofPro CRM Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}
+

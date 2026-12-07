@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A0D11" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="Atlas, powered by Auctum — roofing that proves itself. Storm to signed estimate, with the evidence trail attached: graded evidence, a public trust page per job and a disclosed 2.5% platform fee."
+    />
+    <title>AUCTUM · ATLAS — Roofing that proves itself.</title>
+
+    <!-- Icons + installable PWA -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="application-name" content="Atlas" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Atlas" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- OpenGraph / Twitter (self-hosted 1200x630 card) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Atlas, powered by Auctum" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="AUCTUM · ATLAS — Roofing that proves itself." />
+    <meta
+      property="og:description"
+      content="Storm to signed estimate, with the evidence trail attached. Graded evidence, a public trust page per job and a disclosed platform fee."
+    />
+    <meta property="og:image" content="/brand/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Atlas, powered by Auctum — roofing that proves itself. Evidence ladder and public trust page over an ink ground."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AUCTUM · ATLAS — Roofing that proves itself." />
+    <meta
+      name="twitter:description"
+      content="Storm to signed estimate, with the evidence trail attached. Verified by Auctum."
+    />
+    <meta name="twitter:image" content="/brand/og.png" />
+    <meta name="twitter:image:alt" content="Atlas trust page card." />
+
+    <!-- Tile/radar origins (Leaflet, OpenFreeMap, Esri, NEXRAD) -->
+    <link rel="preconnect" href="https://unpkg.com" crossorigin />
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+    <link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin />
+    <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
+
+    <!-- Atlas / AUCTUM Typography: Fraunces · Archivo · IBM Plex Mono (+ Space Grotesk, Inter, JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Leaflet CSS (preserved for storm tracking map) -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <script>
+      // Apply the stored colour theme before first paint so there is no flash.
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('atlas-theme') || window.localStorage.getItem('theme');
+          if (stored === 'light' || stored === 'dark') {
+            document.documentElement.setAttribute('data-theme', stored);
+            if (stored === 'dark') document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.classList.add('dark');
+          }
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      Atlas is an interactive platform. Enable JavaScript to use the Storm Desk, Jobs, Homes, Evidence ledger,
+      Risk, Outbox, Reports and the public trust pages.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

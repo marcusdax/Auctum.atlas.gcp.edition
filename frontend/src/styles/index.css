@@ -1,0 +1,1246 @@
+/**
+ * AUCTUM × ATLAS — Unified design system
+ *
+ * Brand palette and typography follow the AUCTUM estate design system:
+ *   parchment #F1F2EA · ink #17231D · oxblood #8C2F22 · sage #526055
+ *   gold #6D592D · navy #1F2E33 · hairlines at 14% ink
+ *   display: Fraunces · UI: Archivo · data/labels: IBM Plex Mono
+ * Geometry is deliberately sharp: 2px radius, hairline rules, no glossy elevation.
+ *
+ * Light ("parchment") is the default theme. `[data-theme="dark"]` provides an
+ * ink ground variant. components/Layout.tsx toggles the data-theme attribute.
+ *
+ * Backward compatibility: every hsl(var(--...)) token used across the app is
+ * preserved, and the legacy --c-* aliases resolve to the live tokens so they
+ * follow the theme automatically.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Design Tokens ===== */
+
+:root {
+  /* ===== Brand ground (Atlas, powered by Auctum — Parchment light) ===== */
+  --parchment: #f1f2ea;
+  --parchment-deep: #d5dac6;
+  --paper: #f1f2ea;
+  --paper-deep: #d5dac6;
+  --paper-warm: #e9e2d6;
+  --ink: #17231d;
+  --ink-950: #17231d;
+  --ink-900: #1f2e33;
+  --ink-800: #0f2244;
+  --ink-700: #34443c;
+  --ink-soft: #2a3a32;
+  --navy: #1f2e33;
+  --oxblood: #8c2f22;
+  --oxblood-dark: #7a1f1f;
+  --sage: #526055;
+  --slate: #536056;
+  --gold: #6d592d;
+  --gold-bright: #cb8622;
+  --brand: #8c2f22;
+  --brand-strong: #a63a2b;
+  --brand-deep: #6e2318;
+  --brand-text: #8c2f22;
+  --brass: #6d592d;
+  --proof: #27693b;
+  --alert: #8c2f22;
+  --atlas: #1a3a6b;
+  --prospect: #5b3a8b;
+  --seal-verified: #27693b;
+  --seal-review: #7e5415;
+  --seal-flagged: #8c2f22;
+  --hairline: rgb(23 35 29 / 0.14);
+  --hairline-strong: rgb(23 35 29 / 0.28);
+  --hairline-dark: rgb(241 242 234 / 0.14);
+
+  /* ===== Official Atlas linen & cloth surface tokens ===== */
+  --bg: var(--parchment);
+  --bg-raised: var(--parchment-deep);
+  --linen-texture: url('/brand/linen-weave.png');
+  --cloth-card-texture: none;
+  --surface-hex: #f7f8f2;
+  --surface-raised: var(--parchment-deep);
+  --surface-overlay: #ffffff;
+  --border-rgba: rgba(23, 35, 29, 0.16);
+  --border-strong: #536056;
+  --text: var(--ink);
+  --text-muted: var(--slate);
+  --text-subtle: var(--sage);
+  --text-inverse: var(--parchment);
+  --focus: var(--oxblood);
+  --card-grad: linear-gradient(180deg, #f7f8f2 0%, #f1f2ea 100%);
+  --card-grad-soft: linear-gradient(180deg, rgba(247, 248, 242, 0.92) 0%, rgba(241, 242, 234, 0.95) 100%);
+  --nav-bg: rgba(241, 242, 234, 0.94);
+
+  /* ===== Color: Surface / background tier ===== */
+  --background: 75 20% 93%;            /* parchment #F1F2EA */
+  --background-elevated: 75 18% 90%;   /* raised parchment */
+  --background-card: 70 25% 96%;       /* #F7F8F2 card ground */
+  --background-accent: 84 18% 81%;     /* parchment-deep hover */
+  --surface: 70 25% 96%;
+
+  /* ===== Color: Text levels ===== */
+  --text-primary: 153 21% 11%;         /* ink #17231D */
+  --text-secondary: 105 9% 34%;        /* sage #526055 */
+  --text-tertiary: 110 7% 45%;         /* muted sage */
+  --text-disabled: 110 6% 62%;
+
+  /* ===== Color: Palette ===== */
+  --primary: 153 21% 11%;              /* ink — the AUCTUM action colour */
+  --primary-hover: 153 18% 19%;
+  --primary-foreground: 75 20% 93%;    /* parchment on ink */
+  --secondary: 84 18% 81%;
+  --secondary-foreground: 153 21% 11%;
+  --teal: 180 59% 25%;                 /* roaster / helios */
+  --roaster: 180 59% 25%;
+  --amber: 36 71% 32%;                 /* review gold, readable on parchment */
+  --amber-hover: 36 71% 26%;
+  --emerald: 139 46% 28%;              /* verified green #27693B */
+  --emerald-hover: 139 46% 22%;
+  --red: 9 60% 34%;                    /* oxblood #8C2F22 */
+  --red-hover: 0 59% 27%;
+  --orange: 35 71% 46%;                /* patron */
+  --purple: 262 41% 39%;               /* consumer */
+  --pink: 330 45% 42%;
+
+  /* ===== Color: Semantic aliases ===== */
+  --color-primary: hsl(var(--primary));
+  --color-primary-hover: hsl(var(--primary-hover));
+  --color-success: hsl(var(--emerald));
+  --color-success-hover: hsl(var(--emerald-hover));
+  --color-warning: hsl(var(--amber));
+  --color-warning-hover: hsl(var(--amber-hover));
+  --color-danger: hsl(var(--red));
+  --color-danger-hover: hsl(var(--red-hover));
+  --color-info: hsl(var(--teal));
+  --color-destructive: hsl(var(--red));
+  --color-destructive-hover: hsl(var(--red-hover));
+  --color-border: hsl(var(--border));
+  --color-border-hover: hsl(var(--border-hover));
+
+  /* ===== Color: Border & dividers ===== */
+  --border: 150 8% 80%;
+  --border-hover: 150 8% 68%;
+
+  /* ===== Color: Severity (AUCTUM seal/status palette) ===== */
+  --severity-extreme: 9 60% 34%;       /* oxblood / flagged */
+  --severity-severe: 36 71% 32%;       /* review gold */
+  --severity-moderate: 35 71% 46%;     /* amber */
+  --severity-minor: 180 59% 25%;       /* roaster teal */
+  --severity-unknown: 110 7% 45%;
+
+  --severity-extreme-bg: hsla(var(--severity-extreme) / 0.1);
+  --severity-severe-bg: hsla(var(--severity-severe) / 0.1);
+  --severity-moderate-bg: hsla(var(--severity-moderate) / 0.12);
+  --severity-minor-bg: hsla(var(--severity-minor) / 0.1);
+
+  /* ===== Legacy --c-* aliases ===== */
+  --c-bg: hsl(var(--background));
+  --c-bg-elevated: hsl(var(--background-elevated));
+  --c-bg-card: hsl(var(--background-card));
+  --c-bg-accent: hsl(var(--background-accent));
+  --c-text-primary: hsl(var(--text-primary));
+  --c-text-secondary: hsl(var(--text-secondary));
+  --c-text-tertiary: hsl(var(--text-tertiary));
+  --c-text-disabled: hsl(var(--text-disabled));
+  --c-blue: hsl(var(--primary));
+  --c-blue-hover: hsl(var(--primary-hover));
+  --c-teal: hsl(var(--teal));
+  --c-amber: hsl(var(--amber));
+  --c-amber-hover: hsl(var(--amber-hover));
+  --c-emerald: hsl(var(--emerald));
+  --c-emerald-hover: hsl(var(--emerald-hover));
+  --c-red: hsl(var(--red));
+  --c-red-hover: hsl(var(--red-hover));
+  --c-orange: hsl(var(--orange));
+  --c-purple: hsl(var(--purple));
+  --c-pink: hsl(var(--pink));
+  --c-severity-extreme: hsl(var(--severity-extreme));
+  --c-severity-severe: hsl(var(--severity-severe));
+  --c-severity-moderate: hsl(var(--severity-moderate));
+  --c-severity-minor: hsl(var(--severity-minor));
+  --c-severity-unknown: hsl(var(--severity-unknown));
+  --c-sev-extreme-bg: hsla(var(--severity-extreme) / 0.1);
+  --c-sev-severe-bg: hsla(var(--severity-severe) / 0.1);
+  --c-sev-moderate-bg: hsla(var(--severity-moderate) / 0.12);
+  --c-sev-minor-bg: hsla(var(--severity-minor) / 0.1);
+  --c-border: hsl(var(--border));
+  --c-border-hover: hsl(var(--border-hover));
+
+  /* ===== Typography (Atlas / AUCTUM) ===== */
+  --font-display: 'Fraunces', 'Space Grotesk', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Archivo', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-family: var(--font-sans);
+  --font-heading: var(--font-display);
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-size-xs: 0.6875rem;    /* 11px */
+  --font-size-sm: 0.8125rem;    /* 13px */
+  --font-size-md: 0.875rem;     /* 14px */
+  --font-size-base: 1rem;       /* 16px */
+  --font-size-lg: 1.125rem;     /* 18px */
+  --font-size-xl: 1.25rem;      /* 20px */
+  --font-size-2xl: 1.5rem;      /* 24px */
+  --font-size-3xl: 1.875rem;    /* 30px */
+  --font-size-4xl: 2.25rem;     /* 36px */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-loose: 1.7;
+
+  /* ===== Intelligence signal tokens (Atlas / Helios) ===== */
+  --intelligence-cyan: 180 59% 25%;     /* teal — live signal */
+  --intelligence-violet: 262 41% 39%;   /* consumer violet */
+  --intelligence-magenta: 330 45% 42%;
+
+  /* ===== Motion ===== */
+  --ease-out-exp: cubic-bezier(0.15, 0.4, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.2, 0.64, 1);
+
+  /* ===== State indicators ===== */
+  --state-live: hsl(var(--emerald));
+  --state-syncing: hsl(var(--amber));
+  --state-stale: hsl(var(--text-tertiary));
+  --state-degraded: hsl(var(--orange));
+  --state-offline: hsl(var(--text-disabled));
+
+  /* ===== Spacing (4px base unit) ===== */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-9: 2.25rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-14: 3.5rem;
+  --space-16: 4rem;
+
+  /* ===== Border radius — AUCTUM is sharp: 2px ===== */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-full: 9999px;
+
+  /* ===== Shadows — hairline structure instead of elevation ===== */
+  --shadow-sm: 0 1px 0 rgb(23 35 29 / 0.04);
+  --shadow: 0 1px 2px rgb(23 35 29 / 0.06);
+  --shadow-md: 0 2px 6px rgb(23 35 29 / 0.08);
+  --shadow-lg: 0 8px 20px rgb(23 35 29 / 0.1);
+  --shadow-xl: 0 16px 40px rgb(23 35 29 / 0.14);
+  --shadow-map-control: 0 2px 0 rgb(23 35 29 / 0.08);
+
+  /* ===== Animation timing ===== */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ===== Layout ===== */
+  --header-height: 4rem;
+  --footer-height: 2.25rem;
+  --sidebar-width: 16rem;
+  --sidebar-width-collapsed: 4rem;
+
+  color-scheme: light;
+}
+
+/* ===== Dark theme — Atlas Ink Ground & Rough Cloth (#16221D / #1D2B2A) ===== */
+[data-theme='dark'] {
+  --slate: #88998c;
+  --sage: #88988b;
+  --oxblood: #db7869;
+  --gold: #b09048;
+  --brand: #db7869;
+  --brand-strong: #e58e80;
+  --brand-deep: #8c2f22;
+  --brand-text: #db7869;
+  --brass: #b09048;
+  --proof: #3fa85e;
+  --alert: #db7869;
+  --bg: #16221d;
+  --bg-raised: #1b2926;
+  --linen-texture: url('/brand/linen-weave-dark.png');
+  --cloth-card-texture: url('/brand/cloth-rough-dark.png');
+  --surface-hex: #1d2b2a;
+  --surface-raised: #16221f;
+  --surface-overlay: #192625;
+  --border-rgba: rgba(241, 242, 234, 0.16);
+  --border-strong: #88998c;
+  --hairline: rgb(241 242 234 / 0.16);
+  --hairline-strong: rgb(241 242 234 / 0.28);
+  --text: #f1f2ea;
+  --text-muted: #d5dac6;
+  --text-subtle: #97a89b;
+  --text-inverse: #16221d;
+  --focus: #b09048;
+  --card-grad: linear-gradient(180deg, rgba(31, 46, 45, 0.9) 0%, rgba(23, 35, 33, 0.95) 100%);
+  --card-grad-soft: linear-gradient(180deg, rgba(29, 43, 42, 0.88) 0%, rgba(22, 34, 31, 0.92) 100%);
+  --nav-bg: rgba(22, 34, 29, 0.94);
+
+  --background: 155 21% 11%;           /* #16221D Atlas ink */
+  --background-elevated: 167 21% 13%;  /* #1B2926 raised ink */
+  --background-card: 176 19% 14%;      /* #1D2B2A rough cloth card */
+  --background-accent: 162 20% 19%;
+  --surface: 176 19% 14%;
+
+  --text-primary: 68 25% 93%;          /* #F1F2EA parchment */
+  --text-secondary: 75 20% 82%;        /* #D5DAC6 muted parchment */
+  --text-tertiary: 134 10% 63%;        /* #97A89B subtle sage */
+  --text-disabled: 134 8% 44%;
+
+  --primary: 8 61% 64%;                /* #DB7869 warm oxblood on ink */
+  --primary-hover: 8 66% 70%;          /* #E58E80 */
+  --primary-foreground: 155 21% 11%;   /* #16221D high-contrast ink on terracotta */
+  --secondary: 167 21% 18%;
+  --secondary-foreground: 68 25% 93%;
+
+  --teal: 180 59% 41%;                 /* #2AA5A5 helios */
+  --roaster: 180 59% 41%;
+  --amber: 36 71% 46%;                 /* #CB8622 review brass */
+  --amber-hover: 36 71% 52%;
+  --emerald: 138 45% 45%;              /* #3FA85E verified proof */
+  --emerald-hover: 138 45% 50%;
+  --red: 8 61% 64%;                    /* #DB7869 alert */
+  --red-hover: 8 66% 70%;
+  --purple: 264 51% 68%;               /* #A584D6 prospect */
+
+  --border: 150 12% 26%;
+  --border-hover: 145 11% 40%;
+
+  --severity-extreme: 8 61% 64%;
+  --severity-severe: 36 71% 46%;
+  --severity-moderate: 42 54% 58%;
+  --severity-minor: 180 59% 41%;
+  --severity-unknown: 134 10% 63%;
+
+  --severity-extreme-bg: rgba(219, 120, 105, 0.16);
+  --severity-severe-bg: rgba(203, 134, 34, 0.16);
+  --severity-moderate-bg: rgba(176, 144, 72, 0.16);
+  --severity-minor-bg: rgba(42, 165, 165, 0.16);
+
+  --state-live: #3fa85e;
+  --state-syncing: #cb8622;
+  --state-stale: #97a89b;
+  --state-degraded: #e6bb6b;
+  --state-offline: #68776c;
+
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: 0 4px 16px rgb(0 0 0 / 0.34);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-xl: 0 24px 60px -20px rgba(0, 0, 0, 0.85);
+  --shadow-map-control: 0 2px 0 rgb(0 0 0 / 0.32);
+
+  color-scheme: dark;
+}
+
+/* ===== Base styles ===== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  border-color: hsl(var(--border));
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  background-color: var(--bg);
+  background-image:
+    var(--linen-texture),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 252, 0.45) 0%, transparent 65%);
+  background-repeat: repeat, no-repeat;
+  background-size: 160px 160px, 100% 600px;
+  color: var(--text);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'kern' 1, 'liga' 1;
+}
+
+[data-theme='dark'] body {
+  background-color: var(--bg);
+  background-image:
+    var(--linen-texture),
+    radial-gradient(ellipse at 50% 0%, rgba(176, 144, 72, 0.08) 0%, transparent 62%);
+  background-repeat: repeat, no-repeat;
+  background-size: 160px 160px, 100% 600px;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: transparent;
+}
+
+::selection {
+  background: var(--brand);
+  color: var(--text-inverse);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===== Typography scale ===== */
+
+h1, h2 {
+  font-family: var(--font-heading);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  line-height: var(--line-height-tight);
+  letter-spacing: -0.015em;
+  color: hsl(var(--text-primary));
+}
+
+h1 { font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem); }
+h2 { font-size: var(--font-size-2xl); }
+h3 { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: var(--line-height-tight); }
+h4 { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); line-height: var(--line-height-normal); }
+h5 { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.08em; }
+h6 { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* ===== AUCTUM brand utility classes ===== */
+
+/* Uppercase mono eyebrow used above headings and on labels. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--text-tertiary));
+}
+
+/* Data / numeric readouts. */
+.stat-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Thin rules used to structure sections without elevation. */
+.rule {
+  border: 0;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.rule--strong {
+  border-top-color: var(--hairline-strong);
+}
+
+/* Brand wordmark: Fraunces display with tight tracking. */
+.wordmark {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+/* Seal container: circular hairline mark. */
+.brand-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--hairline-strong);
+  background: hsl(var(--background));
+  color: hsl(var(--text-primary));
+}
+
+/* Small verification stamp. */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: hsl(var(--text-secondary));
+}
+
+/* ===== Utility classes ===== */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ===== Component classes (in the components layer so utilities can override) ===== */
+
+@layer components {
+  /* Cards */
+  .card {
+    @apply bg-[hsl(var(--background-card))] border border-[hsl(var(--border))] rounded-xl p-6;
+    box-shadow: none;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[hsl(var(--background))] focus:ring-primary;
+    font-family: var(--font-family);
+    letter-spacing: 0.01em;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-[hsl(var(--primary-foreground))] hover:bg-primary-hover;
+  }
+
+  .btn-secondary {
+    @apply bg-[hsl(var(--background-elevated))] text-text-primary border border-[hsl(var(--border))] hover:bg-[hsl(var(--background-accent))];
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-text-secondary hover:bg-[hsl(var(--background-accent))] hover:text-text-primary;
+  }
+
+  .btn-sm { @apply h-8 px-3 text-xs; }
+  .btn-md { @apply h-10 px-4 text-sm; }
+  .btn-lg { @apply h-12 px-5 text-base; }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Badges */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .badge-extreme { background: var(--c-sev-extreme-bg); color: var(--c-severity-extreme); }
+  .badge-severe { background: var(--c-sev-severe-bg); color: var(--c-severity-severe); }
+  .badge-moderate { background: var(--c-sev-moderate-bg); color: var(--c-severity-moderate); }
+  .badge-minor { background: var(--c-sev-minor-bg); color: var(--c-severity-minor); }
+  .badge-info { background: hsla(var(--primary) / 0.1); color: hsl(var(--primary)); }
+
+  /* Inputs */
+  .input {
+    @apply w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-2 text-sm text-text-primary placeholder-[hsl(var(--text-tertiary))] transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary;
+  }
+
+  .input:focus {
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 0 1px hsl(var(--primary));
+  }
+}
+
+/* ===== AUCTUM form labels ===== */
+.auctum-form label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: hsl(var(--text-tertiary));
+}
+
+/* ===== Tables ===== */
+
+table { border-color: hsl(var(--border)); }
+
+thead th {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: hsl(var(--text-tertiary));
+}
+
+/* ===== Leaflet overrides — parchment map chrome ===== */
+
+.leaflet-container {
+  background: hsl(var(--background-accent));
+  color: hsl(var(--text-primary));
+  font-family: var(--font-family);
+}
+
+.leaflet-popup-content-wrapper {
+  background: hsl(var(--background-card));
+  color: hsl(var(--text-primary));
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+.leaflet-popup-tip {
+  background: hsl(var(--background-card));
+  border: 1px solid hsl(var(--border));
+}
+
+.leaflet-popup-content {
+  margin: var(--space-3) !important;
+  font-size: var(--font-size-sm);
+}
+
+.leaflet-popup-content h4 {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--text-primary));
+  margin-bottom: var(--space-2);
+}
+
+.leaflet-popup-content p {
+  color: hsl(var(--text-secondary));
+  margin-bottom: var(--space-1);
+}
+
+.leaflet-popup-content button {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+}
+
+.leaflet-control-attribution {
+  background: hsla(75 20% 93% / 0.92) !important;
+  color: hsl(var(--text-tertiary)) !important;
+  font-family: var(--font-mono);
+  font-size: 10px !important;
+}
+
+[data-theme='dark'] .leaflet-control-attribution {
+  background: hsla(153 21% 11% / 0.9) !important;
+}
+
+.leaflet-control-attribution a {
+  color: hsl(var(--primary)) !important;
+}
+
+.leaflet-control-zoom {
+  background: hsl(var(--background-card)) !important;
+  border: 1px solid var(--hairline-strong) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-map-control) !important;
+  overflow: hidden;
+}
+
+.leaflet-control-zoom a {
+  background: hsl(var(--background-card)) !important;
+  color: hsl(var(--text-primary)) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+  font-size: 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background var(--duration-fast) var(--ease-out) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: hsl(var(--background-accent)) !important;
+  color: hsl(var(--text-primary)) !important;
+}
+
+.leaflet-bar :hover {
+  background: hsl(var(--background-accent)) !important;
+  color: hsl(var(--text-primary)) !important;
+}
+
+.leaflet-interactive {
+  transition: fill-opacity 0.2s ease;
+}
+
+.leaflet-interactive:hover {
+  fill-opacity: 0.3 !important;
+  opacity: 0.6 !important;
+}
+
+/* ===== Keyframe animations ===== */
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bounce-subtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* ===== Animation utilities ===== */
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+.animate-bounce-subtle {
+  animation: bounce-subtle 3s ease-in-out infinite;
+}
+
+/* ===== Scrollbar ===== */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border-hover));
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--text-tertiary));
+}
+
+/* ===== Responsive helpers ===== */
+
+@media (max-width: 768px) {
+  .desktop-only { display: none !important; }
+  .mobile-only { display: block !important; }
+  .sidebar-desktop { display: none !important; }
+  .sidebar-mobile { display: block !important; }
+}
+
+@media (min-width: 769px) {
+  .desktop-only { display: block !important; }
+  .mobile-only { display: none !important; }
+  .sidebar-mobile { display: none !important; }
+  .sidebar-desktop { display: block !important; }
+}
+
+/* ===== Job Feed Editor helpers ===== */
+
+[data-placeholder]:empty:before,
+[data-placeholder]:empty:focus:before,
+[data-placeholder][data-empty="true"]:before {
+  content: attr(data-placeholder);
+  color: hsl(var(--text-tertiary));
+  pointer-events: none;
+}
+
+.mention-chip {
+  background: hsl(var(--background-accent));
+  color: hsl(var(--text-primary));
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  font-weight: var(--font-weight-medium);
+}
+
+.drag-over {
+  border-color: hsl(var(--primary)) !important;
+  background: hsl(var(--background-accent)) !important;
+}
+
+/* ===== Atlas Authentic Woven Linen & Rough Cloth Surfaces ===== */
+
+.bg-canvas {
+  background-color: var(--bg);
+  background-image: var(--linen-texture);
+  background-repeat: repeat;
+  background-size: 160px 160px;
+}
+
+.label-micro {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.card-surface {
+  background-color: var(--surface-hex);
+  background-image: var(--cloth-card-texture), var(--card-grad);
+  background-repeat: repeat, no-repeat;
+  background-size: 144px 144px, 100% 100%;
+  border: 1px solid var(--border-rgba);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.grid-lines {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Main workspace woven linen cloth ground (authentic self-hosted PNG weave) */
+.auctum-rough-cloth {
+  background-color: var(--bg);
+  background-image:
+    var(--linen-texture),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 252, 0.4) 0%, transparent 60%);
+  background-repeat: repeat, no-repeat;
+  background-size: 160px 160px, 100% 560px;
+}
+
+[data-theme='dark'] .auctum-rough-cloth {
+  background-color: var(--bg);
+  background-image:
+    var(--linen-texture),
+    radial-gradient(ellipse at 50% 0%, rgba(176, 144, 72, 0.07) 0%, transparent 60%);
+  background-repeat: repeat, no-repeat;
+  background-size: 160px 160px, 100% 560px;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+  background-color: transparent;
+}
+
+/* ===== AUCTUM textured forest-cloth + etched PCB circuit board ===== */
+
+.auctum-cloth-board {
+  background-color: #0f2e22;
+  color: #f1f2ea;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 44h68l24 24h74l22-22h64l24 24h84M0 54h62l24 24h84l22-22h56l24 24h88M120 0v32l18 18v54l-24 24v64l20 20h76M248 0v48l-16 16v74l28 28v82l-18 18v94M0 246h54l26 26h92l24-24h82l26 26h56M0 258h48l26 26h104l24-24h72l26 26h60M312 110v96l-22 22h-68' stroke='%233d7d60' stroke-opacity='0.28' stroke-width='1.35'/%3E%3Cpath d='M188 124h46l18 18v44M74 166h52l18-18h36M260 296h64l16 16v48' stroke='%23d9b464' stroke-opacity='0.24' stroke-width='1.2'/%3E%3Cg stroke='%23d9b464' stroke-opacity='0.48' stroke-width='1.4' fill='%230b2219'%3E%3Ccircle cx='92' cy='68' r='3.2'/%3E%3Ccircle cx='166' cy='68' r='3.2'/%3E%3Ccircle cx='252' cy='46' r='3.2'/%3E%3Ccircle cx='138' cy='104' r='3.2'/%3E%3Ccircle cx='114' cy='192' r='3.2'/%3E%3Ccircle cx='232' cy='138' r='3.2'/%3E%3Ccircle cx='260' cy='166' r='3.2'/%3E%3Ccircle cx='260' cy='248' r='3.2'/%3E%3Ccircle cx='80' cy='272' r='3.2'/%3E%3Ccircle cx='172' cy='272' r='3.2'/%3E%3Ccircle cx='278' cy='248' r='3.2'/%3E%3Ccircle cx='312' cy='110' r='3.2'/%3E%3Ccircle cx='222' cy='228' r='3.2'/%3E%3C/g%3E%3Cg fill='%23d9b464' fill-opacity='0.26'%3E%3Crect x='22' y='118' width='16' height='3.5' rx='0.5'/%3E%3Crect x='22' y='126' width='16' height='3.5' rx='0.5'/%3E%3Crect x='22' y='134' width='16' height='3.5' rx='0.5'/%3E%3Crect x='22' y='142' width='16' height='3.5' rx='0.5'/%3E%3Crect x='22' y='150' width='16' height='3.5' rx='0.5'/%3E%3Crect x='22' y='158' width='16' height='3.5' rx='0.5'/%3E%3C/g%3E%3Cg fill='%23d9b464' fill-opacity='0.22' stroke='%23d9b464' stroke-opacity='0.35' stroke-width='0.8'%3E%3Crect x='294' y='288' width='32' height='32' rx='1' fill-opacity='0.08'/%3E%3Ccircle cx='302' cy='296' r='2.2'/%3E%3Ccircle cx='310' cy='296' r='2.2'/%3E%3Ccircle cx='318' cy='296' r='2.2'/%3E%3Ccircle cx='302' cy='304' r='2.2'/%3E%3Ccircle cx='310' cy='304' r='2.2'/%3E%3Ccircle cx='318' cy='304' r='2.2'/%3E%3Ccircle cx='302' cy='312' r='2.2'/%3E%3Ccircle cx='310' cy='312' r='2.2'/%3E%3Ccircle cx='318' cy='312' r='2.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"),
+    repeating-linear-gradient(
+      0deg,
+      rgba(241, 242, 234, 0.024) 0px,
+      rgba(241, 242, 234, 0.024) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(241, 242, 234, 0.024) 0px,
+      rgba(241, 242, 234, 0.024) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  background-size: 360px 360px, 4px 4px, 4px 4px;
+}
+
+.auctum-dossier {
+  background-color: #f7f6f0;
+  color: #17231d;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background-image:
+    linear-gradient(#f7f6f0, #f7f6f0),
+    linear-gradient(135deg, #efe0b4 0%, #a58b4e 28%, #4d4227 52%, #c9af6d 78%, #f6ebca 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(23, 35, 29, 0.14),
+    0 14px 30px rgba(4, 15, 10, 0.42);
+}
+
+.auctum-bevel-toggle {
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background-image:
+    linear-gradient(180deg, #1b3d2e 0%, #10281e 100%),
+    linear-gradient(135deg, #f0e1b5 0%, #8f7742 40%, #3d341f 62%, #d9be7c 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* IC Chip / Microprocessor small text box */
+.auctum-ic-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e9e2d6;
+  background: linear-gradient(180deg, #252b28 0%, #161a18 100%);
+  border: 1.5px solid #6b726e;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+.auctum-ic-chip::before,
+.auctum-ic-chip::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    #d9b464 0px,
+    #d9b464 3px,
+    transparent 3px,
+    transparent 7px
+  );
+  pointer-events: none;
+}
+.auctum-ic-chip::before { top: -4px; }
+.auctum-ic-chip::after { bottom: -4px; }
+
+/* Axial Resistor drag slider */
+.auctum-resistor-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #e5e8e6 0%, #8f9993 50%, #5b635e 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.15);
+  outline: none;
+  cursor: pointer;
+}
+
+.auctum-resistor-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 18px;
+  border-radius: 7px / 50%;
+  border: 1px solid #6b522c;
+  background:
+    linear-gradient(
+      90deg,
+      #d8be92 0%,
+      #d8be92 16%,
+      #8c2f22 16%,
+      #8c2f22 25%,
+      #d8be92 25%,
+      #d8be92 36%,
+      #17231d 36%,
+      #17231d 45%,
+      #d8be92 45%,
+      #d8be92 56%,
+      #cb8622 56%,
+      #cb8622 65%,
+      #d8be92 65%,
+      #d8be92 78%,
+      #d9b464 78%,
+      #d9b464 86%,
+      #d8be92 86%
+    );
+  box-shadow:
+    inset 0 3px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 4px rgba(23, 35, 29, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.auctum-resistor-slider::-moz-range-thumb {
+  width: 44px;
+  height: 18px;
+  border-radius: 7px / 50%;
+  border: 1px solid #6b522c;
+  background:
+    linear-gradient(
+      90deg,
+      #d8be92 0%,
+      #d8be92 16%,
+      #8c2f22 16%,
+      #8c2f22 25%,
+      #d8be92 25%,
+      #d8be92 36%,
+      #17231d 36%,
+      #17231d 45%,
+      #d8be92 45%,
+      #d8be92 56%,
+      #cb8622 56%,
+      #cb8622 65%,
+      #d8be92 65%,
+      #d8be92 78%,
+      #d9b464 78%,
+      #d9b464 86%,
+      #d8be92 86%
+    );
+  box-shadow:
+    inset 0 3px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 4px rgba(23, 35, 29, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Electrolytic Capacitor drag slider */
+.auctum-capacitor-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #e5e8e6 0%, #8f9993 50%, #5b635e 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.15);
+  outline: none;
+  cursor: pointer;
+}
+
+.auctum-capacitor-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1.5px solid #cfd8dc;
+  background: linear-gradient(
+    180deg,
+    #2b4c7e 0%,
+    #1b355c 35%,
+    #d8e2e8 35%,
+    #d8e2e8 50%,
+    #142744 50%,
+    #0c1a2e 100%
+  );
+  box-shadow:
+    inset 2px 0 3px rgba(255, 255, 255, 0.45),
+    inset -2px 0 3px rgba(0, 0, 0, 0.55),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.auctum-capacitor-slider::-moz-range-thumb {
+  width: 44px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1.5px solid #cfd8dc;
+  background: linear-gradient(
+    180deg,
+    #2b4c7e 0%,
+    #1b355c 35%,
+    #d8e2e8 35%,
+    #d8e2e8 50%,
+    #142744 50%,
+    #0c1a2e 100%
+  );
+  box-shadow:
+    inset 2px 0 3px rgba(255, 255, 255, 0.45),
+    inset -2px 0 3px rgba(0, 0, 0, 0.55),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Platform-wide Atlas machined card with authentic dark rough-cloth weave */
+.auctum-bevel-card {
+  background-color: var(--surface-hex);
+  background-image: var(--card-grad);
+  border: 1px solid var(--border-rgba);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 2px rgba(23, 35, 29, 0.05);
+}
+
+[data-theme='dark'] .auctum-bevel-card {
+  background-color: var(--surface-hex);
+  background-image:
+    var(--cloth-card-texture),
+    var(--card-grad);
+  background-repeat: repeat, no-repeat;
+  background-size: 144px 144px, 100% 100%;
+  border: 1px solid var(--border-rgba);
+  box-shadow:
+    inset 0 1px 0 rgba(241, 242, 234, 0.08),
+    0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme='dark'] .card {
+  background-color: var(--surface-hex);
+  background-image: var(--cloth-card-texture), var(--card-grad);
+  background-repeat: repeat, no-repeat;
+  background-size: 144px 144px, 100% 100%;
+  border-color: var(--border-rgba);
+}
+
+.auctum-bevel-toggle-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 52px;
+  height: 28px;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background-image:
+    linear-gradient(180deg, #0b1e16 0%, #143326 100%),
+    linear-gradient(135deg, #f3e4b8 0%, #8d7540 35%, #3c321d 58%, #d9be7c 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.auctum-bevel-toggle-knob {
+  display: inline-block;
+  width: 20px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #fff3ce 0%, #d4b262 45%, #8a6e30 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 4px rgba(0, 0, 0, 0.55);
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.auctum-bevel-toggle-track[aria-checked='true'] .auctum-bevel-toggle-knob {
+  transform: translateX(22px);
+  background: linear-gradient(135deg, #98efb4 0%, #3ca05d 50%, #1d5d33 100%);
+}
+
+/* Global PCB Resistor styling for all range sliders platform-wide */
+input[type='range']:not(.auctum-capacitor-slider) {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #e5e8e6 0%, #8f9993 50%, #5b635e 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.15);
+  outline: none;
+  cursor: grab;
+}
+
+input[type='range']:not(.auctum-capacitor-slider)::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 18px;
+  border-radius: 7px / 50%;
+  border: 1px solid #6b522c;
+  background: linear-gradient(
+    90deg,
+    #d8be92 0%, #d8be92 16%,
+    #8c2f22 16%, #8c2f22 25%,
+    #d8be92 25%, #d8be92 36%,
+    #17231d 36%, #17231d 45%,
+    #d8be92 45%, #d8be92 56%,
+    #cb8622 56%, #cb8622 65%,
+    #d8be92 65%, #d8be92 78%,
+    #d9b464 78%, #d9b464 86%,
+    #d8be92 86%
+  );
+  box-shadow:
+    inset 0 3px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 4px rgba(23, 35, 29, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+input[type='range']:not(.auctum-capacitor-slider)::-moz-range-thumb {
+  width: 44px;
+  height: 18px;
+  border-radius: 7px / 50%;
+  border: 1px solid #6b522c;
+  background: linear-gradient(
+    90deg,
+    #d8be92 0%, #d8be92 16%,
+    #8c2f22 16%, #8c2f22 25%,
+    #d8be92 25%, #d8be92 36%,
+    #17231d 36%, #17231d 45%,
+    #d8be92 45%, #d8be92 56%,
+    #cb8622 56%, #cb8622 65%,
+    #d8be92 65%, #d8be92 78%,
+    #d9b464 78%, #d9b464 86%,
+    #d8be92 86%
+  );
+  box-shadow:
+    inset 0 3px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 4px rgba(23, 35, 29, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.auctum-oxblood-trim {
+  height: 6px;
+  width: 100%;
+  background-color: var(--oxblood);
+}
+
+@media print {
+  .auctum-cloth-board {
+    background: #ffffff !important;
+    color: #17231d !important;
+  }
+  .auctum-dossier,
+  .auctum-bevel-card {
+    box-shadow: none !important;
+    background-image: none !important;
+    border-color: rgba(23, 35, 29, 0.25) !important;
+  }
+}
+
