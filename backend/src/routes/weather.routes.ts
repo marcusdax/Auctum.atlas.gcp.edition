@@ -3,11 +3,37 @@
  * Preserves NOAA NWS integration for RoofPro CRM storm tracking
  */
 import { Router } from 'express';
+import type { Server as SocketIOServer } from 'socket.io';
 import { AuthRequest } from '../middleware/auth';
 import { authMiddleware } from '../middleware/auth';
 import noaaService from '../services/NOAAWeatherService';
+import {
+  acknowledgeBulletin,
+  dispatchBountyFromBulletin,
+  ingestNoaaCapWebhook,
+  listNoaaBulletins,
+  syncLiveNoaaFeed,
+} from '../services/noaaWebhookService';
 
 const router = Router();
+export const noaaPublicWebhookRouter = Router();
+
+/**
+ * POST /weather/noaa/webhook — Public CAP v1.2 / JSON push webhook receiver
+ */
+noaaPublicWebhookRouter.post('/', async (req, res, next) => {
+  try {
+    const io = req.app.get('io') as SocketIOServer | undefined;
+    const alert = await ingestNoaaCapWebhook((req.body || {}) as Record<string, unknown>, io, undefined, 'NOAA_CAP_WEBHOOK');
+    res.status(201).json({
+      received: true,
+      alert,
+      broadcast: Boolean(io),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Apply optional auth — weather data can be accessed without auth for initial storm scouting
 // but authenticated users get company-scoped data
@@ -186,6 +212,55 @@ router.get('/impact-score', async (req: AuthRequest, res, next) => {
     }
     const score = await noaaService.getStormImpactScore(Number(lat), Number(lon));
     res.json({ ...score, timestamp: new Date().toISOString() });
+  } catch (error) { next(error); }
+});
+
+/**
+ * GET /weather/noaa/alerts — Persisted NOAA CAP v1.2 bulletins + webhook telemetry
+ */
+router.get('/noaa/alerts', async (req: AuthRequest, res, next) => {
+  try {
+    const payload = await listNoaaBulletins(req.user?.companyId);
+    res.json(payload);
+  } catch (error) { next(error); }
+});
+
+/**
+ * POST /weather/noaa/sync — Pull latest live NWS api.weather.gov CAP alerts
+ */
+router.post('/noaa/sync', async (req: AuthRequest, res, next) => {
+  try {
+    const io = req.app.get('io') as SocketIOServer | undefined;
+    const payload = await syncLiveNoaaFeed(io, req.user?.companyId);
+    res.json(payload);
+  } catch (error) { next(error); }
+});
+
+/**
+ * POST /weather/noaa/alerts/:id/ack — Acknowledge severe weather bulletin
+ */
+router.post('/noaa/alerts/:id/ack', async (req: AuthRequest, res, next) => {
+  try {
+    const alert = await acknowledgeBulletin(req.params.id);
+    if (!alert) return res.status(404).json({ error: 'NOAA bulletin not found' });
+    res.json({ acknowledged: true, alert });
+  } catch (error) { next(error); }
+});
+
+/**
+ * POST /weather/noaa/alerts/:id/dispatch-bounty — Convert bulletin into $15-floor Scout dispatch
+ */
+router.post('/noaa/alerts/:id/dispatch-bounty', async (req: AuthRequest, res, next) => {
+  try {
+    const io = req.app.get('io') as SocketIOServer | undefined;
+    const result = await dispatchBountyFromBulletin(
+      req.params.id,
+      req.user!.companyId,
+      req.user!.id,
+      io
+    );
+    if (!result) return res.status(404).json({ error: 'NOAA bulletin not found' });
+    res.status(201).json(result);
   } catch (error) { next(error); }
 });
 

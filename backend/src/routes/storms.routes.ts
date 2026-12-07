@@ -14,6 +14,93 @@ const router = Router();
 // In-memory store for actively tracked storms (Redis-backed in production)
 let activeStorms: Map<string, any> = new Map();
 
+const NATIONAL_STORM_SWATHS: Record<string, any> = {
+  'storm-dfw-supercell': {
+    id: 'storm-dfw-supercell',
+    name: 'DFW Supercell Hail Swath — North Dallas / Plano',
+    type: 'Severe Thunderstorm Warning',
+    severity: 'Extreme',
+    location: 'Dallas County; Collin County, TX (Plano, Richardson, Preston Hollow)',
+    lat: 32.9618,
+    lng: -96.7689,
+    hailInches: 2.25,
+    windMph: 74,
+    estimatedParcels: 4820,
+    isActive: true,
+    isHistorical: false,
+  },
+  'storm-st-louis': {
+    id: 'storm-st-louis',
+    name: 'St. Louis Metro Hail Core',
+    type: 'Severe Thunderstorm Warning',
+    severity: 'Severe',
+    location: 'St. Louis County, MO (Clayton, Kirkwood, Chesterfield)',
+    lat: 38.6426,
+    lng: -90.2584,
+    hailInches: 1.75,
+    windMph: 66,
+    estimatedParcels: 3180,
+    isActive: true,
+    isHistorical: false,
+  },
+  'storm-okc-hail': {
+    id: 'storm-okc-hail',
+    name: 'OKC / Edmond I-35 Hail Corridor',
+    type: 'Severe Thunderstorm Warning',
+    severity: 'Severe',
+    location: 'Oklahoma County, OK (Edmond, Nichols Hills, North OKC)',
+    lat: 35.6528,
+    lng: -97.4781,
+    hailInches: 2.0,
+    windMph: 70,
+    estimatedParcels: 3540,
+    isActive: true,
+    isHistorical: false,
+  },
+  'storm-denver-core': {
+    id: 'storm-denver-core',
+    name: 'Denver Front Range Supercell',
+    type: 'Severe Thunderstorm Warning',
+    severity: 'Extreme',
+    location: 'Denver; Arapahoe; Jefferson Counties, CO',
+    lat: 39.7392,
+    lng: -104.9903,
+    hailInches: 2.0,
+    windMph: 72,
+    estimatedParcels: 4120,
+    isActive: true,
+    isHistorical: false,
+  },
+  'storm-minneapolis-swath': {
+    id: 'storm-minneapolis-swath',
+    name: 'Twin Cities Southwest Hail Swath',
+    type: 'Severe Thunderstorm Warning',
+    severity: 'Severe',
+    location: 'Hennepin; Dakota Counties, MN (Edina, Bloomington, Minnetonka)',
+    lat: 44.9463,
+    lng: -93.2983,
+    hailInches: 1.5,
+    windMph: 64,
+    estimatedParcels: 2760,
+    isActive: true,
+    isHistorical: false,
+  },
+  'storm-san-antonio': {
+    id: 'storm-san-antonio',
+    name: 'San Antonio Hill Country Hail Track',
+    type: 'Severe Thunderstorm Warning',
+    severity: 'Severe',
+    location: 'Bexar; Comal Counties, TX (Alamo Heights, Stone Oak, Boerne)',
+    lat: 29.5569,
+    lng: -98.4861,
+    hailInches: 1.75,
+    windMph: 68,
+    estimatedParcels: 3290,
+    isActive: true,
+    isHistorical: false,
+  },
+};
+
 router.use(authMiddleware);
 
 /**
@@ -148,6 +235,12 @@ router.get('/:id', async (req: AuthRequest, res, next) => {
     const storm = activeStorms.get(req.params.id);
     if (storm) {
       return res.json(storm);
+    }
+
+    // Check deterministic national storm swath aliases
+    const nationalAlias = NATIONAL_STORM_SWATHS[req.params.id];
+    if (nationalAlias) {
+      return res.json(nationalAlias);
     }
 
     // Search NOAA alerts

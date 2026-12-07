@@ -64,7 +64,10 @@ export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   },
 });
 
+let disconnectedOnExit = false;
 process.on('beforeExit', async () => {
+  if (disconnectedOnExit) return;
+  disconnectedOnExit = true;
   await activeClient.$disconnect();
   logger.info('Disconnected from database');
 });

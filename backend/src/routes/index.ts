@@ -16,7 +16,7 @@ import documentRoutes from './documents.routes';
 import notificationRoutes from './notifications.routes';
 import integrationRoutes from './integrations.routes';
 import stormRoutes from './storms.routes';
-import weatherRoutes from './weather.routes';
+import weatherRoutes, { noaaPublicWebhookRouter } from './weather.routes';
 import mapRoutes from './map.routes';
 import materialRoutes from './materials.routes';
 import subcontractorRoutes from './subcontractors.routes';
@@ -32,6 +32,8 @@ import bridgeRoutes from './bridge.routes';
 import googleMapsRoutes from './googleMaps.routes';
 import geminiRoutes from './gemini.routes';
 import ecosystemRoutes from './ecosystem.routes';
+import scoutRoutes from './scout.routes';
+import contractorSuiteRoutes, { publicProposalRouter } from './contractorSuite.routes';
 
 // Health check route (no auth required)
 const healthRouter = Router();
@@ -64,6 +66,10 @@ v1Router.use('/auth', authRoutes);
 v1Router.use('/public/m', publicMarketingRoutes);
 // Public Job Passport (no auth; rate-limited in the route module)
 v1Router.use('/public/passport', publicPassportRoutes);
+// Public Homeowner Proposal & Statutory Lien Waiver routes (token-gated)
+v1Router.use('/public/proposals', publicProposalRouter);
+// Public NOAA CAP v1.2 push webhook receiver
+v1Router.use('/weather/noaa/webhook', noaaPublicWebhookRouter);
 // Fieldwright Bridge (device auth handled inside the router)
 v1Router.use('/bridge', bridgeRoutes);
 
@@ -95,12 +101,14 @@ v1Router.use('/marketing', marketingRoutes);
 // Google Maps Platform proxy (Places, Geocoding, Street View)
 v1Router.use('/google-maps', googleMapsRoutes);
 
-// AI gateway (FreeLLMAPI-compatible) + storm intelligence + Gemini SDK + Ecosystem Lab
+// AI gateway (FreeLLMAPI-compatible) + storm intelligence + Gemini SDK + Ecosystem Lab (ADMIN)
 v1Router.use('/ai', aiRoutes);
 v1Router.use('/gemini', geminiRoutes);
 v1Router.use('/ecosystem', ecosystemRoutes);
 v1Router.use('/storm-intel', stormIntelRoutes);
 v1Router.use('/intelligence', intelligenceRoutes);
+v1Router.use('/scout', scoutRoutes);
+v1Router.use('/contractor', contractorSuiteRoutes);
 
 // Root endpoint
 v1Router.get('/', (req, res) => {

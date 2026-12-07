@@ -36,24 +36,38 @@
   ],
   "shortcuts": [
     {
+      "name": "AUCTUM · SCOUT (Storm Scout)",
+      "short_name": "Storm Scout",
+      "description": "Edition 01 — 4-slope hail capture & $15 floor escrow",
+      "url": "/scout/mission/scout",
+      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AUCTUM · SCOUT (Spatial Surveyor)",
+      "short_name": "Surveyor",
+      "description": "Edition 02 — 3D RoofStructNet, ST-CoMerge & Takeoff",
+      "url": "/scout/mission/survey",
+      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AUCTUM · SCOUT (Carrier Adjuster)",
+      "short_name": "Adjuster",
+      "description": "Edition 03 — 8-Gate RFC Merkle Packet & Trust Seal",
+      "url": "/scout/mission/adjuster",
+      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AUCTUM · SCOUT (Commercial & Solar)",
+      "short_name": "Commercial",
+      "description": "Edition 04 — Low-Slope TPO, SAM 2 Masking & Parapet Plumb",
+      "url": "/scout/mission/commercial",
+      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "Storm Desk",
       "short_name": "Storms",
-      "description": "Live alerts, AI storm brief and map copilot",
+      "description": "Live NOAA CAP alerts, AI storm brief and parcel runner",
       "url": "/command",
-      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Add lead",
-      "short_name": "Add lead",
-      "description": "Capture a new lead in the ledger",
-      "url": "/leads/new",
-      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Create estimate",
-      "short_name": "Estimate",
-      "description": "Build a branded estimate",
-      "url": "/estimates/new",
       "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

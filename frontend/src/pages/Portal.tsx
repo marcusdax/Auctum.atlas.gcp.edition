@@ -19,8 +19,12 @@ import {
   ShieldCheck,
   Sparkles,
   UserPlus,
+  BookOpen,
+  FileCheck2,
+  Wrench,
 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
+import { NATIVE_APK_URL, SPATIAL_APK_URL } from '../components/scout/FieldManualContent';
 
 const DEMO_EMAIL = 'demo@roofprocrm.com';
 const DEMO_PASSWORD = 'RoofPro!2026';
@@ -216,28 +220,36 @@ export default function Portal() {
               <button
                 type="button"
                 disabled={busyTarget !== null}
-                onClick={() => enterDemo('/field')}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-[hsl(var(--primary))] px-4 py-2.5 text-sm font-medium text-[hsl(var(--primary-foreground))] transition-colors hover:bg-[hsl(var(--primary-hover))] disabled:opacity-60"
+                onClick={() => enterDemo('/scout')}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-[#8C2F22] px-4 py-2.5 text-sm font-medium text-[#F1F2EA] transition-colors hover:bg-[#73251B] disabled:opacity-60"
               >
                 <Sparkles size={15} aria-hidden="true" />
-                {busyTarget === '/field' ? 'Signing in…' : user ? 'Open Field Hub' : 'Launch Field Hub (Demo)'}
+                {busyTarget === '/scout' ? 'Signing in…' : 'Launch AUCTUM · SCOUT (4 Editions)'}
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
+              <button
+                type="button"
+                disabled={busyTarget !== null}
+                onClick={() => enterDemo('/contractor')}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[hsl(var(--border-hover))] px-4 py-2.5 text-sm font-medium text-[hsl(var(--text-primary))] transition-colors hover:bg-[hsl(var(--background-accent))]"
+              >
+                <Wrench size={15} aria-hidden="true" />
+                Contractor Suite
+              </button>
               <Link
-                to="/register"
+                to="/manual"
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[hsl(var(--border-hover))] px-4 py-2.5 text-sm font-medium text-[hsl(var(--text-primary))] transition-colors hover:bg-[hsl(var(--background-accent))]"
               >
-                Operator Sign Up
+                <BookOpen size={15} aria-hidden="true" />
+                Illustrated Field Manual
               </Link>
-              <a
-                href="https://github.com/marcusdax/fieldwright"
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                to="/proposal/prop-preston-hollow-4821"
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[hsl(var(--border-hover))] px-4 py-2.5 text-sm font-medium text-[hsl(var(--text-primary))] transition-colors hover:bg-[hsl(var(--background-accent))]"
               >
-                <Download size={15} aria-hidden="true" />
-                Get the Fieldwright app (Android source)
-              </a>
+                <FileCheck2 size={15} aria-hidden="true" />
+                Homeowner Wet-Ink E-Sign &amp; TX §53.284
+              </Link>
             </div>
           </article>
 
@@ -317,6 +329,45 @@ export default function Portal() {
           </article>
         </section>
 
+        {/* Dual Android APK Download Strip */}
+        <section className="rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8C2F22] dark:text-[#d9b464]">
+                ANDROID FIELD HARDWARE DOWNLOADS · DIRECT RELEASE APKS
+              </p>
+              <h3 className="mt-1 font-display text-xl font-semibold text-[hsl(var(--text-primary))]">
+                Fieldwright Android APKs &amp; Illustrated Field Manual
+              </h3>
+              <p className="mt-1 text-xs text-[hsl(var(--text-secondary))]">
+                Install directly on field Android handsets — guaranteed $15.00 floor escrow (Role Ends at Upload) &amp; disclosed 2.5% fee.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={SPATIAL_APK_URL}
+                download="fieldwright-spatial-instrument-v1.0.0.apk"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-sm bg-[#8C2F22] px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#F1F2EA] hover:bg-[#73251B]"
+              >
+                <Download size={14} aria-hidden="true" /> Spatial Instrument APK (3.7 MB)
+              </a>
+              <a
+                href={NATIVE_APK_URL}
+                download="fieldwright-native-v1.3.0.apk"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-sm border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-elevated))] px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[hsl(var(--text-primary))]"
+              >
+                <Download size={14} aria-hidden="true" /> Native CameraX APK (21.4 MB)
+              </a>
+              <Link
+                to="/manual"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-sm border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-elevated))] px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[hsl(var(--text-primary))]"
+              >
+                <BookOpen size={14} aria-hidden="true" /> Field Manual &rarr;
+              </Link>
+            </div>
+          </div>
+        </section>
+
         <footer className="border border-[hsl(var(--border))] bg-[hsl(var(--background-elevated))] p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[hsl(var(--text-secondary))]">
           <div>
             <strong>Demo credentials:</strong>{' '}
@@ -328,9 +379,9 @@ export default function Portal() {
             )}
           </div>
           <div className="flex flex-wrap gap-4 font-mono">
-            <a href="https://github.com/marcusdax/fieldwright" target="_blank" rel="noreferrer" className="underline">Get the Fieldwright app (Android source)</a>
+            <Link to="/manual" className="underline">Illustrated Field Manual</Link>
+            <Link to="/proposal/prop-preston-hollow-4821" className="underline">Homeowner E-Sign Portal</Link>
             <Link to="/login" className="underline">Sign in page</Link>
-            <Link to="/register" className="underline">Create account</Link>
             <a href="/api/v1/health" target="_blank" rel="noreferrer" className="underline">API health JSON</a>
           </div>
         </footer>

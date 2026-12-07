@@ -1263,3 +1263,170 @@ model JobPassport {
 
   @@index([companyId, enabled])
 }
+
+// ============================================================
+// Sprint 11: AUCTUM · SCOUT, NOAA CAP Webhooks & Contractor Suite
+// ============================================================
+
+model NoaaBulletin {
+  id               String   @id @default(uuid())
+  companyId        String?
+  capId            String   @unique
+  event            String
+  severity         String   @default("Severe")
+  urgency          String   @default("Immediate")
+  headline         String
+  areaDesc         String
+  description      String?
+  hailInches       Float?
+  windMph          Int?
+  lat              Float?
+  lng              Float?
+  source           String   @default("NOAA_CAP_V12")
+  status           String   @default("ACTIVE")
+  fieldQueueItemId String?
+  effectiveAt      DateTime @default(now())
+  expiresAt        DateTime?
+  payload          Json     @default("{}")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([companyId, status, createdAt])
+}
+
+model ScoutSpatialPacket {
+  id               String   @id @default(uuid())
+  companyId        String
+  code             String   @unique
+  edition          String   @default("scout")
+  jobId            String?
+  bountyId         String?
+  address          String
+  place            String
+  lat              Float?
+  lng              Float?
+  merkleRoot       String
+  recordsJson      Json     @default("[]")
+  slopesJson       Json     @default("[]")
+  squares          Float    @default(0)
+  areaSqFt         Float    @default(0)
+  orderSquares     Float    @default(0)
+  waste            Float    @default(0.12)
+  pitch            String   @default("6/12")
+  material         String   @default("Class 4 Impact Architectural Shingle")
+  label            String?
+  ridgeLf          Float    @default(0)
+  hipLf            Float    @default(0)
+  eaveLf           Float    @default(0)
+  head             String   @default("monocular-depth-v2")
+  delegate         String   @default("WebGPU")
+  stride           String   @default("4-slope-quad")
+  payoutUsd        Float    @default(15)
+  escrowFloorUsd   Float    @default(15)
+  hailHitsTotal    Int      @default(0)
+  chainVerified    Boolean  @default(true)
+  atlasFiled       Boolean  @default(false)
+  estimateId       String?
+  passportSlug     String?
+  proposalToken    String?
+  estimateTotalUsd Float?
+  platformFeeUsd   Float?
+  createdByUserId  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([companyId, createdAt])
+  @@index([companyId, edition])
+}
+
+model ContractorProposal {
+  id               String    @id @default(uuid())
+  companyId        String
+  publicToken      String    @unique
+  jobId            String?
+  estimateId       String?
+  scoutPacketId    String?
+  homeownerName    String
+  homeownerEmail   String?
+  address          String
+  scopeTitle       String
+  scopeSummary     String
+  lineItemsJson    Json      @default("[]")
+  subtotal         Float     @default(0)
+  platformFeeRate  Float     @default(0.025)
+  platformFee      Float     @default(0)
+  total            Float     @default(0)
+  status           String    @default("SENT")
+  signatureDataUrl String?
+  signedByName     String?
+  signedAt         DateTime?
+  sha256Seal       String?
+  waiverId         String?
+  invoiceId        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([companyId, status, createdAt])
+}
+
+model StatutoryLienWaiver {
+  id                        String   @id @default(uuid())
+  companyId                 String
+  waiverType                String   @default("TX_53_284_B")
+  statuteCitation           String   @default("Texas Property Code §53.284(b)")
+  proposalId                String?
+  subcontractorAssignmentId String?
+  invoiceId                 String?
+  claimantName              String
+  ownerName                 String
+  propertyAddress           String
+  throughDate               DateTime @default(now())
+  paidAmount                Float    @default(0)
+  sha256Hash                String
+  issuedAt                  DateTime @default(now())
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  @@index([companyId, issuedAt])
+  @@index([proposalId])
+}
+
+model ContractorWorkOrder {
+  id            String   @id @default(uuid())
+  companyId     String
+  jobId         String?
+  title         String
+  address       String
+  crewName      String
+  trade         String   @default("Roofing & Envelope")
+  scheduledDate DateTime
+  status        String   @default("DISPATCHED")
+  priority      String   @default("HIGH")
+  payoutUsd     Float    @default(0)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([companyId, status, scheduledDate])
+}
+
+model ContractorInvoice {
+  id            String    @id @default(uuid())
+  companyId     String
+  jobId         String?
+  proposalId    String?
+  invoiceNumber String    @unique
+  clientName    String
+  address       String
+  subtotal      Float     @default(0)
+  platformFee   Float     @default(0)
+  total         Float     @default(0)
+  status        String    @default("ISSUED")
+  paidAt        DateTime?
+  lineItemsJson Json      @default("[]")
+  waiverId      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([companyId, status, createdAt])
+}

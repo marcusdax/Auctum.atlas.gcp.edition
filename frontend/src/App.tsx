@@ -12,6 +12,9 @@ import Layout from './components/Layout';
 const LoginPage = lazy(() => import('./pages/Login'));
 const RegisterPage = lazy(() => import('./pages/Register'));
 const PortalPage = lazy(() => import('./pages/Portal'));
+const FieldManualPage = lazy(() => import('./pages/FieldManualPage'));
+const ProposalPage = lazy(() => import('./pages/ProposalPage'));
+const ContractorSuitePage = lazy(() => import('./pages/ContractorSuitePage'));
 const ScanLandingPage = lazy(() => import('./pages/marketing/ScanLanding'));
 const PublicPassportPage = lazy(() => import('./pages/PublicPassport'));
 const MarketingStudioPage = lazy(() => import('./pages/marketing/MarketingStudio'));
@@ -68,6 +71,18 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RequireAdmin({ children }: { children: React.ReactNode }) {
+  const { user } = useAuthStore();
+  const allowed = user && ['OWNER', 'OFFICE_ADMIN', 'ADMIN'].includes(user.role);
+  if (!allowed) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+function VerifySlugRedirect() {
+  const { slug } = useParams<{ slug: string }>();
+  return <Navigate to={`/p/${slug || ''}`} replace />;
+}
+
 function App() {
   return (
     <Suspense
@@ -83,7 +98,12 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/portal" element={<PortalPage />} />
+        <Route path="/portal/homeowner" element={<PortalPage />} />
+        <Route path="/portal/subcontractor" element={<PortalPage />} />
+        <Route path="/manual" element={<FieldManualPage />} />
+        <Route path="/proposal/:id" element={<ProposalPage />} />
         <Route path="/p/:slug" element={<PublicPassportPage />} />
+        <Route path="/verify/:slug" element={<VerifySlugRedirect />} />
         <Route path="/m/:code" element={<ScanLandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -118,14 +138,25 @@ function App() {
             <Route path=":id/feed/*" element={<JobFeedRoute />} />
           </Route>
 
-          {/* Field Hub & Fieldwright Spatial Instrument */}
+          {/* Field Hub & AUCTUM · SCOUT 4-Edition Spatial Instrument */}
           <Route path="field" element={<FieldHubPage />} />
           <Route path="fieldwright" element={<FieldwrightInstrumentPage />} />
+          <Route path="scout" element={<FieldwrightInstrumentPage />} />
+          <Route path="scout/mission/:mode" element={<FieldwrightInstrumentPage />} />
+          <Route path="scout/:bountyId" element={<FieldwrightInstrumentPage />} />
+          <Route path="contractor" element={<ContractorSuitePage />} />
           <Route path="spaces" element={<FieldSpacesPage />} />
           <Route path="spaces/:spaceId" element={<FieldSpaceDetailPage />} />
 
-          {/* Ecosystem & Innovation Lab (ODASI, Firecrawl, K-Dense, MASTERNEX) */}
-          <Route path="ecosystem" element={<EcosystemLabPage />} />
+          {/* Ecosystem & ODASI Lab — Strictly Restricted to ADMIN Roles */}
+          <Route
+            path="ecosystem"
+            element={
+              <RequireAdmin>
+                <EcosystemLabPage />
+              </RequireAdmin>
+            }
+          />
 
           {/* Estimating */}
           <Route path="estimates">

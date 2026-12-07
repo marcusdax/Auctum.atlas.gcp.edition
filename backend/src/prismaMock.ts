@@ -228,6 +228,12 @@ const MODEL_DEFAULTS: Record<string, () => Row> = {
   marketingPiece: () => ({ body: '', cta: '', design: {}, scanCount: 0 }),
   jobQcRun: () => ({ status: 'DRAFT', items: [], score: 0 }),
   jobPassport: () => ({ enabled: false, privacy: 'STREET_ONLY', version: 1 }),
+  noaaBulletin: () => ({ severity: 'Severe', urgency: 'Immediate', source: 'NOAA_CAP_V12', status: 'ACTIVE', effectiveAt: new Date(), payload: {} }),
+  scoutSpatialPacket: () => ({ edition: 'scout', recordsJson: [], slopesJson: [], squares: 0, areaSqFt: 0, orderSquares: 0, waste: 0.12, pitch: '6/12', material: 'Class 4 Impact Architectural Shingle', ridgeLf: 0, hipLf: 0, eaveLf: 0, head: 'monocular-depth-v2', delegate: 'WebGPU', stride: '4-slope-quad', payoutUsd: 15, escrowFloorUsd: 15, hailHitsTotal: 0, chainVerified: true, atlasFiled: false }),
+  contractorProposal: () => ({ lineItemsJson: [], subtotal: 0, platformFeeRate: 0.025, platformFee: 0, total: 0, status: 'SENT' }),
+  statutoryLienWaiver: () => ({ waiverType: 'TX_53_284_B', statuteCitation: 'Texas Property Code §53.284(b)', throughDate: new Date(), paidAmount: 0, issuedAt: new Date() }),
+  contractorWorkOrder: () => ({ trade: 'Roofing & Envelope', status: 'DISPATCHED', priority: 'HIGH', payoutUsd: 0 }),
+  contractorInvoice: () => ({ subtotal: 0, platformFee: 0, total: 0, status: 'ISSUED', lineItemsJson: [] }),
 };
 
 function isPlainObject(v: unknown): v is Record<string, any> {

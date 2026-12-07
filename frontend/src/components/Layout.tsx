@@ -8,6 +8,7 @@ import { CommandPalette } from './CommandPalette';
 import { api } from '../services/api';
 import { OfflineBanner, InstallPrompt } from '../pwa';
 import { OnboardingTour } from './onboarding';
+import { NATIVE_APK_URL, SPATIAL_APK_URL } from './scout/FieldManualContent';
 import {
   Sparkles,
   LayoutDashboard,
@@ -26,7 +27,6 @@ import {
   LogOut,
   Sun,
   Moon,
-  AlertTriangle,
   ChevronDown,
   Radio,
   Brain,
@@ -40,7 +40,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScanLine,
-  FlaskConical,
+  BookOpen,
+  Wrench,
   X,
 } from 'lucide-react';
 
@@ -119,15 +120,17 @@ const Sidebar: React.FC<{
   }> = [
     // Operations & Field
     { name: 'Command & Storm Map', icon: <Radio size={18} />, path: '/command', adminOnly: false, section: 'Operations & Field' },
-    { name: 'Fieldwright Instrument', icon: <ScanLine size={18} />, path: '/fieldwright', adminOnly: false, section: 'Operations & Field' },
+    { name: 'AUCTUM · SCOUT', icon: <ScanLine size={18} />, path: '/scout', adminOnly: false, section: 'Operations & Field' },
+    { name: 'Contractor Suite', icon: <Wrench size={18} />, path: '/contractor', adminOnly: false, section: 'Operations & Field' },
+    { name: 'Field Manual', icon: <BookOpen size={18} />, path: '/manual', adminOnly: false, section: 'Operations & Field' },
     { name: 'Field Hub', icon: <Map size={18} />, path: '/field', adminOnly: false, section: 'Operations & Field' },
     { name: 'Spaces & Feed', icon: <Satellite size={18} />, path: '/spaces', adminOnly: false, section: 'Operations & Field' },
     { name: 'Leads', icon: <Users size={18} />, path: '/leads', adminOnly: false, section: 'Operations & Field' },
     { name: 'Jobs', icon: <Briefcase size={18} />, path: '/jobs', adminOnly: false, section: 'Operations & Field' },
     { name: 'Marketing Studio', icon: <Megaphone size={18} />, path: '/marketing', adminOnly: false, section: 'Operations & Field' },
 
-    // Intelligence & Innovation Labs
-    { name: 'Ecosystem & ODASI Lab', icon: <FlaskConical size={18} />, path: '/ecosystem', adminOnly: false, section: 'Intelligence & Labs' },
+    // Intelligence & Admin Labs
+    { name: 'Ecosystem Lab (Admin)', icon: <Cpu size={18} />, path: '/ecosystem', adminOnly: true, section: 'Intelligence & Labs' },
     { name: 'Intelligence Fusion', icon: <Brain size={18} />, path: '/intelligence', adminOnly: false, section: 'Intelligence & Labs' },
     { name: 'Gemini AI Hub', icon: <Sparkles size={18} />, path: '/intelligence/gemini', adminOnly: false, section: 'Intelligence & Labs' },
     { name: 'Atlas Intelligence', icon: <Layers size={18} />, path: '/intelligence/atlas', adminOnly: false, section: 'Intelligence & Labs' },
@@ -198,7 +201,7 @@ const Sidebar: React.FC<{
                 {navItems
                   .filter((item) => item.section === section)
                   .map((item) => {
-                    if (item.adminOnly && !hasRole(['OWNER', 'MANAGER'])) return null;
+                    if (item.adminOnly && !hasRole(['OWNER', 'OFFICE_ADMIN', 'ADMIN'])) return null;
                     const active = isActivePath(item.path);
                     return (
                       <li key={item.path}>
@@ -559,32 +562,41 @@ const Layout: React.FC = () => {
           </div>
         </main>
 
-        <footer className="border-t border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2">
+        <footer className="border-t border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2.5">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Shield size={12} className="text-[hsl(var(--emerald))]" aria-hidden="true" />
               <span className="font-mono text-[0.5625rem] uppercase tracking-[0.16em] text-text-tertiary">
-                Atlas, powered by Auctum · Roofing that proves itself
+                Atlas, powered by Auctum · $15 Floor Escrow · Disclosed 2.5% Fee
               </span>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <a
-                href="https://github.com/marcusdax/fieldwright"
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono text-[0.5625rem] uppercase tracking-[0.16em] text-text-secondary underline hover:text-text-primary"
+                href={SPATIAL_APK_URL}
+                download="fieldwright-spatial-instrument-v1.0.0.apk"
+                className="rounded-sm bg-[#8C2F22] px-2 py-0.5 font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-[#F1F2EA] hover:bg-[#73251B]"
               >
-                Fieldwright (Android)
+                Spatial Instrument APK (3.7 MB) &darr;
+              </a>
+              <a
+                href={NATIVE_APK_URL}
+                download="fieldwright-native-v1.3.0.apk"
+                className="font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-text-secondary underline hover:text-text-primary"
+              >
+                Native Fieldwright APK (21.4 MB) &darr;
               </a>
               <Link
-                to="/portal"
-                className="font-mono text-[0.5625rem] uppercase tracking-[0.16em] text-text-secondary underline hover:text-text-primary"
+                to="/manual"
+                className="font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-text-secondary underline hover:text-text-primary"
               >
-                Trust &amp; Partner Portal
+                Illustrated Field Manual &rarr;
               </Link>
-              <span className="font-mono text-[0.5625rem] uppercase tracking-[0.16em] text-text-tertiary">
-                Disclosed 2.5% fee · Verified origin
-              </span>
+              <Link
+                to="/portal"
+                className="font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-text-secondary underline hover:text-text-primary"
+              >
+                Partner Portal
+              </Link>
             </div>
           </div>
         </footer>

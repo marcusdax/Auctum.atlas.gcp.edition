@@ -1,10 +1,13 @@
 import crypto from 'crypto';
 import { Router, Response, NextFunction } from 'express';
 import { Type } from '@google/genai';
-import { AuthRequest } from '../middleware/auth';
+import { AuthRequest, requireRole } from '../middleware/auth';
 import { GeminiConfigError, getAiClient } from '../services/gemini/client';
 
 const router = Router();
+
+// Strictly restrict Ecosystem & ODASI Innovation Lab endpoints to Admin roles
+router.use(requireRole('OWNER', 'OFFICE_ADMIN', 'ADMIN'));
 
 function sha256Hex(payload: unknown): string {
   const raw = typeof payload === 'string' ? payload : JSON.stringify(payload);

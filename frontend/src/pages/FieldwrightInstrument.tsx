@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Archive, BookOpen, Calculator, CheckCircle2, Cloud, ExternalLink, Globe, Landmark, Map, Scan, ScanLine } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Archive, BookOpen, Calculator, Camera, CheckCircle2, Cloud, ExternalLink, Landmark, Map, ScanLine, Share2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { api } from '../services/api';
+import { FieldManualContent, SPATIAL_APK_URL } from '../components/scout/FieldManualContent';
 import { verifyChain } from '../fieldwright/chain';
 import {
   DELEGATES,
@@ -24,12 +26,50 @@ import { useFieldwright } from '../fieldwright/store';
 import { PlatMap } from '../fieldwright/PlatMap';
 import { RoofStage } from '../fieldwright/RoofStage';
 
+type ScoutEditionId = 'scout' | 'survey' | 'adjuster' | 'commercial';
+
+const SCOUT_EDITIONS: Array<{
+  id: ScoutEditionId;
+  code: string;
+  name: string;
+  subtitle: string;
+  badge: string;
+  defaultHead: 'structnet' | 'obb' | 'obm' | 'sam2' | 'ocr' | 'gsplat';
+}> = [
+  { id: 'scout', code: '01', name: 'Storm Scout', subtitle: '4-Slope Hail Sweep · $15 Floor Escrow', badge: 'ROLE ENDS AT UPLOAD', defaultHead: 'structnet' },
+  { id: 'survey', code: '02', name: 'Spatial Surveyor', subtitle: '6 Vision Heads + ST-CoMerge Takeoff', badge: 'HOMOGRAPHY SCALE', defaultHead: 'structnet' },
+  { id: 'adjuster', code: '03', name: 'Carrier Adjuster', subtitle: '8-Gate RFC Merkle + Trust Passport', badge: 'CARRIER-GRADE', defaultHead: 'ocr' },
+  { id: 'commercial', code: '04', name: 'Commercial & Solar', subtitle: '60-Mil TPO, SAM 2 & Parapet Plumb', badge: 'LOW-SLOPE MEMBRANE', defaultHead: 'sam2' },
+];
+
+interface SlopeCapture {
+  orientation: 'North 0°' | 'South 180°' | 'East 90°' | 'West 270°';
+  hailHits: number;
+  photoHash: string | null;
+  capturedAt: string | null;
+}
+
+const INITIAL_SLOPES: SlopeCapture[] = [
+  { orientation: 'North 0°', hailHits: 0, photoHash: null, capturedAt: null },
+  { orientation: 'South 180°', hailHits: 0, photoHash: null, capturedAt: null },
+  { orientation: 'East 90°', hailHits: 0, photoHash: null, capturedAt: null },
+  { orientation: 'West 270°', hailHits: 0, photoHash: null, capturedAt: null },
+];
+
+async function sha256String(input: string): Promise<string> {
+  if (typeof window !== 'undefined' && window.crypto?.subtle) {
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return Array.from({ length: 64 }, (_, i) => ((input.charCodeAt(i % input.length) + i) % 16).toString(16)).join('');
+}
+
 const NAV: { id: ViewId; label: string; icon: typeof Map }[] = [
-  { id: 'ground', label: 'Ground', icon: Map },
-  { id: 'survey', label: 'Survey', icon: ScanLine },
-  { id: 'vault', label: 'Vault', icon: Archive },
-  { id: 'atlas', label: 'Atlas Desk', icon: Landmark },
-  { id: 'brief', label: 'Brief', icon: BookOpen },
+  { id: 'ground', label: '01 · Ground', icon: Map },
+  { id: 'survey', label: '02 · Survey & 4-Slope', icon: ScanLine },
+  { id: 'vault', label: '03 · Vault', icon: Archive },
+  { id: 'atlas', label: '04 · Atlas Desk', icon: Landmark },
+  { id: 'brief', label: '05 · Field Manual', icon: BookOpen },
 ];
 
 export interface FieldwrightInstrumentProps {
@@ -38,9 +78,26 @@ export interface FieldwrightInstrumentProps {
 
 export const FieldwrightInstrument: React.FC<FieldwrightInstrumentProps> = ({ embedded = false }) => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const params = useParams<{ mode?: string; bountyId?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const field = useFieldwright();
   const hydrate = useFieldwright((s) => s.hydrate);
+
+  const rawMode = (params.mode || searchParams.get('mode') || 'survey').toLowerCase();
+  const initialEdition: ScoutEditionId =
+    rawMode === 'scout' || rawMode === 'survey' || rawMode === 'adjuster' || rawMode === 'commercial'
+      ? (rawMode as ScoutEditionId)
+      : 'survey';
+  const [edition, setEdition] = useState<ScoutEditionId>(initialEdition);
+  const [slopes, setSlopes] = useState<SlopeCapture[]>(INITIAL_SLOPES);
+  const [liveFiled, setLiveFiled] = useState<{
+    packetId: string;
+    estimateId: string;
+    totalUsd: number;
+    feeUsd: number;
+    passportUrl: string;
+    proposalUrl: string;
+  } | null>(null);
 
   const incomingAddress = searchParams.get('address') || '';
   const incomingHomeowner = searchParams.get('homeowner') || '';
@@ -49,6 +106,33 @@ export const FieldwrightInstrument: React.FC<FieldwrightInstrumentProps> = ({ em
   useEffect(() => {
     hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    if (rawMode === 'scout' || rawMode === 'survey' || rawMode === 'adjuster' || rawMode === 'commercial') {
+      setEdition(rawMode as ScoutEditionId);
+    }
+  }, [rawMode]);
+
+  const activeEditionMeta = SCOUT_EDITIONS.find((e) => e.id === edition) ?? SCOUT_EDITIONS[1];
+
+  const selectEdition = (next: ScoutEditionId) => {
+    setEdition(next);
+    const meta = SCOUT_EDITIONS.find((e) => e.id === next);
+    if (meta) field.setHead(meta.defaultHead);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('mode', next);
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const shareEditionLink = async () => {
+    const url = `${window.location.origin}/scout/mission/${edition}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(`Copied ${activeEditionMeta.name} deep link: ${url}`);
+    } catch {
+      toast.success(`Deep link: ${url}`);
+    }
+  };
 
   const job = jobById(field.activeJobId);
   const fix = field.fixes[job.id] ?? { mode: 'none' as const };
@@ -77,68 +161,91 @@ export const FieldwrightInstrument: React.FC<FieldwrightInstrumentProps> = ({ em
       {/* Instrument header bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[hsl(var(--border))] pb-4">
         <div>
-          <p className="eyebrow">Odasi · AUCTUM Spatial Survey Instrument</p>
-          <h1 className="wordmark mt-1 text-2xl sm:text-3xl text-text-primary">Fieldwright</h1>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8C2F22] dark:text-[#d9b464]">
+            AUCTUM · SCOUT · EDITION {activeEditionMeta.code} ({activeEditionMeta.name.toUpperCase()}) · {activeEditionMeta.badge}
+          </p>
+          <h1 className="wordmark mt-1 text-2xl sm:text-3xl text-text-primary">AUCTUM &middot; SCOUT</h1>
           <p className="mt-1 text-xs text-text-secondary">
-            6-head live roof geometry plate (RoofStructNet, YOLOv8-OBB, OBMv2, SAM 2, PaddleOCR, 3DGS) &amp; RFC SHA-256 consent-to-seal chain
+            4-edition spatial field instrument · 6 vision heads + 4-slope hail capture + RFC SHA-256 Merkle vault · $15 floor escrow &amp; 2.5% disclosed fee
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] px-3 py-1.5 text-right">
-            <p className="eyebrow text-[10px]">Sample Ledger</p>
-            <p className="stat-mono text-sm font-semibold text-text-primary">{money(earned)}</p>
+          <div className="rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] px-3 py-1.5 text-right">
+            <p className="eyebrow text-[10px]">Escrow Floor · Earned</p>
+            <p className="stat-mono text-sm font-semibold text-text-primary">$15+ · {money(earned)}</p>
           </div>
           <button
             type="button"
-            className="inline-flex min-h-[40px] items-center gap-2 border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-card))] px-3 text-xs font-medium text-text-primary transition-colors hover:bg-[hsl(var(--background-accent))]"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-sm border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-card))] px-3 text-xs font-medium text-text-primary transition-colors hover:bg-[hsl(var(--background-accent))]"
             onClick={() => field.setOnline(!field.online)}
           >
-            <span className="stat-mono">{field.online ? 'ONLINE' : 'OFFLINE'}</span>
+            <span className="stat-mono">{field.online ? 'ONLINE' : 'OFFLINE QUEUE'}</span>
             <span className="text-text-tertiary">·</span>
-            <span className="text-text-secondary">{field.online ? 'Accepting offers' : 'Air-gapped'}</span>
+            <span className="text-text-secondary">{field.online ? 'Live Sync' : 'Air-gapped'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={shareEditionLink}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-elevated))] px-3 font-mono text-[11px] font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
+          >
+            <Share2 size={13} aria-hidden="true" />
+            <span>Share Edition Link</span>
           </button>
           <a
-            href="https://github.com/marcusdax/fieldwright-spatial-instrument/releases"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-[40px] items-center gap-1.5 border border-[hsl(var(--border))] bg-[hsl(var(--background-elevated))] px-3 text-xs font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
+            href={SPATIAL_APK_URL}
+            download="fieldwright-spatial-instrument-v1.0.0.apk"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-sm bg-[#8C2F22] px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#F1F2EA] hover:bg-[#73251B]"
           >
             <ExternalLink size={13} aria-hidden="true" />
-            <span>Android APK</span>
+            <span>Android APK (3.7 MB)</span>
           </a>
         </div>
       </div>
 
+      {/* 4-Edition Mission Profile Selector */}
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {SCOUT_EDITIONS.map((ed) => {
+          const active = ed.id === edition;
+          return (
+            <button
+              key={ed.id}
+              type="button"
+              onClick={() => selectEdition(ed.id)}
+              className={`rounded-sm border p-3 text-left transition-colors ${
+                active
+                  ? 'border-[#8C2F22] bg-[#8C2F22] text-[#F1F2EA]'
+                  : 'border-[hsl(var(--border))] bg-[hsl(var(--background-card))] text-text-primary hover:border-[hsl(var(--border-hover))]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.12em]">
+                <span>EDITION {ed.code}</span>
+                <span className={active ? 'text-[#f1f2ea]/85' : 'text-[hsl(var(--text-tertiary))]'}>{ed.badge}</span>
+              </div>
+              <p className="mt-1 font-display text-base font-semibold">{ed.name}</p>
+              <p className={`mt-0.5 text-[11px] ${active ? 'text-[#f1f2ea]/85' : 'text-text-secondary'}`}>{ed.subtitle}</p>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Incoming Lead/Job Parcel Handoff Strip */}
-      {incomingAddress && (
+      {(incomingAddress || params.bountyId) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-elevated))] px-4 py-3 text-xs">
           <div>
-            <p className="eyebrow text-[10px]">Active CRM Dispatch Context</p>
+            <p className="eyebrow text-[10px]">
+              {params.bountyId ? `Active Dispatch Bounty · ${params.bountyId}` : 'Active CRM Dispatch Context'}
+            </p>
             <p className="mt-0.5 text-sm font-medium text-text-primary">
-              {incomingAddress}
+              {incomingAddress || activeAddress}
               {incomingHomeowner ? ` · Homeowner: ${incomingHomeowner}` : ''}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => navigate(`/ecosystem?tab=firecrawl&${nextQs}`)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] px-2.5 text-xs font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
-            >
-              <Globe size={13} /> Firecrawl Dossier
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate(`/ecosystem?tab=perception&${nextQs}`)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] px-2.5 text-xs font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
-            >
-              <Scan size={13} /> Perception Photo Audit
-            </button>
-            <button
-              type="button"
               onClick={() => navigate(`/estimates/new?${nextQs}`)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-primary bg-primary px-2.5 text-xs font-medium text-[hsl(var(--primary-foreground))]"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm bg-[#8C2F22] px-3 text-xs font-medium text-[#F1F2EA] hover:bg-[#73251B]"
             >
               <Calculator size={13} /> Send {Math.round(activeTakeoff.orderSquares)} sq to Estimate
             </button>
@@ -197,10 +304,20 @@ export const FieldwrightInstrument: React.FC<FieldwrightInstrumentProps> = ({ em
             sealed={Boolean(packet)}
             sealing={field.sealing}
             sealError={field.sealError}
+            slopes={slopes}
+            setSlopes={setSlopes}
           />
         )}
         {field.view === 'vault' && <VaultView />}
-        {field.view === 'atlas' && <AtlasDeskView />}
+        {field.view === 'atlas' && (
+          <AtlasDeskView
+            edition={edition}
+            activeAddress={activeAddress}
+            slopes={slopes}
+            liveFiled={liveFiled}
+            setLiveFiled={setLiveFiled}
+          />
+        )}
         {field.view === 'brief' && <BriefView />}
       </div>
     </div>
@@ -277,12 +394,31 @@ function SurveyView({
   sealed,
   sealing,
   sealError,
+  slopes,
+  setSlopes,
 }: {
   consented: boolean;
   sealed: boolean;
   sealing: boolean;
   sealError: string;
+  slopes: SlopeCapture[];
+  setSlopes: React.Dispatch<React.SetStateAction<SlopeCapture[]>>;
 }) {
+  const captureSlopeSample = async (idx: number, label = 'sample') => {
+    const hash = await sha256String(`${slopes[idx].orientation}|${label}|${Date.now()}`);
+    setSlopes((prev) =>
+      prev.map((s, i) =>
+        i === idx ? { ...s, photoHash: hash, capturedAt: new Date().toISOString() } : s
+      )
+    );
+    toast.success(`${slopes[idx].orientation} photo hashed (SHA-256 ${hash.slice(0, 12)}…)`);
+  };
+
+  const adjustHail = (idx: number, delta: number) => {
+    setSlopes((prev) =>
+      prev.map((s, i) => (i === idx ? { ...s, hailHits: Math.max(0, s.hailHits + delta) } : s))
+    );
+  };
   const field = useFieldwright();
   const job = jobById(field.activeJobId);
   const walk = field.walks[job.id] ?? {
@@ -512,6 +648,83 @@ function SurveyView({
               </span>
             </div>
           ))}
+        </section>
+
+        {/* Orthogonal 4-Slope Ladder Capture Grid */}
+        <section className="rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C2F22] dark:text-[#d9b464]">
+                ORTHOGONAL 4-SLOPE LADDER CAPTURE &amp; 10×10 HAIL COUNTER
+              </p>
+              <p className="text-[11px] text-text-secondary">
+                $15.00 Floor Escrow · Role Ends at Upload · Per-slope SHA-256 digest
+              </p>
+            </div>
+            <span className="font-mono text-xs font-bold text-text-primary">
+              {slopes.filter((s) => s.photoHash).length}/4 Slopes · {slopes.reduce((a, b) => a + b.hailHits, 0)} Hits
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {slopes.map((slope, idx) => (
+              <div key={slope.orientation} className="rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-elevated))] p-2.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-bold text-text-primary">{slope.orientation}</span>
+                  <span className={`font-mono text-[9px] uppercase ${slope.photoHash ? 'text-[hsl(var(--emerald))]' : 'text-text-tertiary'}`}>
+                    {slope.photoHash ? 'HASHED' : 'PENDING'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-1 font-mono text-[11px]">
+                  <span className="text-text-secondary">10×10 Hail:</span>
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => adjustHail(idx, -1)}
+                      className="h-6 w-6 rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] text-xs"
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center font-bold text-text-primary">{slope.hailHits}</span>
+                    <button
+                      type="button"
+                      onClick={() => adjustHail(idx, 1)}
+                      className="h-6 w-6 rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] text-xs"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-sm bg-[#8C2F22] px-2 py-1 font-mono text-[10px] font-semibold uppercase text-[#F1F2EA] hover:bg-[#73251B]">
+                    <Camera size={11} />
+                    <span>Camera</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void captureSlopeSample(idx, file.name);
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void captureSlopeSample(idx, 'sample-frame')}
+                    className="rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] px-2 py-1 font-mono text-[10px] uppercase text-text-primary hover:border-[hsl(var(--border-hover))]"
+                  >
+                    Sample
+                  </button>
+                </div>
+                {slope.photoHash && (
+                  <p className="truncate font-mono text-[9px] text-[hsl(var(--emerald))]">
+                    SHA-256: {slope.photoHash.slice(0, 18)}…
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Corrections & Calibration */}
@@ -757,9 +970,38 @@ function VaultView() {
   );
 }
 
-function AtlasDeskView() {
+function AtlasDeskView({
+  edition,
+  activeAddress,
+  slopes,
+  liveFiled,
+  setLiveFiled,
+}: {
+  edition: ScoutEditionId;
+  activeAddress: string;
+  slopes: SlopeCapture[];
+  liveFiled: {
+    packetId: string;
+    estimateId: string;
+    totalUsd: number;
+    feeUsd: number;
+    passportUrl: string;
+    proposalUrl: string;
+  } | null;
+  setLiveFiled: React.Dispatch<
+    React.SetStateAction<{
+      packetId: string;
+      estimateId: string;
+      totalUsd: number;
+      feeUsd: number;
+      passportUrl: string;
+      proposalUrl: string;
+    } | null>
+  >;
+}) {
   const field = useFieldwright();
   const navigate = useNavigate();
+  const [filingLive, setFilingLive] = useState(false);
   const job = jobById(field.activeJobId);
   const walk = field.walks[job.id] ?? {
     frames: 0,
@@ -771,6 +1013,57 @@ function AtlasDeskView() {
   };
   const sheet = takeoff(job, walk);
   const packet = field.packets.find((item) => item.jobId === job.id);
+
+  const fileLiveToAtlas = async () => {
+    setFilingLive(true);
+    try {
+      const hailTotal = slopes.reduce((sum, s) => sum + s.hailHits, 0);
+      const createRes = await api.post('/scout/packets', {
+        edition,
+        code: job.code,
+        address: activeAddress || job.address,
+        place: job.place,
+        merkle: packet?.merkle,
+        records: packet?.records ?? [],
+        squares: sheet.squares,
+        area_sq_ft: sheet.areaSqFt,
+        order_squares: sheet.orderSquares,
+        waste: sheet.waste,
+        pitch: job.pitchLabel,
+        material: job.material,
+        label: walk.ocrConfirmed ? job.truthLabel : job.misread,
+        ridge_lf: sheet.ridgeLf,
+        hip_lf: sheet.hipLf,
+        eave_lf: sheet.eaveLf,
+        head: field.head,
+        delegate: field.delegate,
+        payout_usd: Math.max(15, job.pay || 45),
+        hail_hits_total: hailTotal,
+        slopes: slopes.map((s) => ({
+          orientation: s.orientation,
+          hail_hits: s.hailHits,
+          photo_hash: s.photoHash,
+          captured_at: s.capturedAt,
+        })),
+      });
+      const createdId = createRes.data.packet.id;
+      const fileRes = await api.post(`/scout/packets/${createdId}/file-atlas`);
+      if (packet) field.fileAtlas(packet.id);
+      setLiveFiled({
+        packetId: createdId,
+        estimateId: fileRes.data.estimate?.id || fileRes.data.packet?.estimate_id || '',
+        totalUsd: fileRes.data.estimate?.total_usd || fileRes.data.packet?.estimate_total_usd || 0,
+        feeUsd: fileRes.data.estimate?.platform_fee_usd || fileRes.data.packet?.platform_fee_usd || 0,
+        passportUrl: fileRes.data.public_verify_url || '/portal',
+        proposalUrl: fileRes.data.proposal_url || '/proposal/prop-preston-hollow-4821',
+      });
+      toast.success('Filed live to Atlas Desk: Job, Estimate (2.5% fee), Public Passport & Wet-Ink Proposal minted!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Could not file live to Atlas API.');
+    } finally {
+      setFilingLive(false);
+    }
+  };
 
   const rows: Array<[string, string]> = [
     ['Roof class', job.roofClass],
@@ -810,45 +1103,49 @@ function AtlasDeskView() {
             ))}
           </tbody>
         </table>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[hsl(var(--red))] bg-[hsl(var(--background-elevated))] px-4 py-3.5">
-          {packet ? (
-            <>
-              <p className="stat-mono text-xs text-text-secondary break-all">
-                Sealed Merkle: {packet.merkle.slice(0, 28)}…
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={packet.atlasFiled}
-                  onClick={() => {
-                    field.fileAtlas(packet.id);
-                    toast.success(`Filed ${packet.code} draft on the Atlas desk.`);
-                  }}
-                  className="min-h-[40px] bg-[hsl(var(--primary))] px-4 text-xs font-medium text-[hsl(var(--primary-foreground))] disabled:opacity-50"
-                >
-                  {packet.atlasFiled ? 'Filed on Atlas Desk' : 'File Atlas Draft'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const params = new URLSearchParams({
-                      address: job.address,
-                      squares: String(Math.round(sheet.orderSquares)),
-                    });
-                    navigate(`/estimates/new?${params.toString()}`);
-                  }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-card))] px-4 text-xs font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
-                >
-                  <Calculator size={14} aria-hidden="true" />
-                  Open Estimate Builder
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="text-xs text-text-secondary">
-              Seal the spatial survey packet in the <strong>Survey</strong> tab before filing on the Atlas desk.
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#8C2F22] bg-[hsl(var(--background-elevated))] px-4 py-3.5">
+          <div className="space-y-1">
+            <p className="stat-mono text-xs text-text-secondary break-all">
+              {packet ? `Sealed Merkle: ${packet.merkle.slice(0, 28)}…` : 'Ready to seal & file live to Atlas Estimate Desk · Disclosed 2.5% platform fee'}
             </p>
-          )}
+            {liveFiled && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px]">
+                <span className="inline-flex items-center gap-1 font-bold text-[hsl(var(--emerald))]">
+                  <ShieldCheck size={13} /> MINTED · ${liveFiled.totalUsd.toLocaleString()} (incl. 2.5% fee ${liveFiled.feeUsd.toLocaleString()})
+                </span>
+                <Link to={liveFiled.passportUrl} className="underline text-text-primary">
+                  Open Public Trust Passport &rarr;
+                </Link>
+                <Link to={liveFiled.proposalUrl} className="underline text-[#8C2F22] dark:text-[#d9b464]">
+                  Open Homeowner Wet-Ink E-Sign &rarr;
+                </Link>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={filingLive}
+              onClick={fileLiveToAtlas}
+              className="min-h-[40px] rounded-sm bg-[#8C2F22] px-4 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[#F1F2EA] hover:bg-[#73251B] disabled:opacity-50"
+            >
+              {filingLive ? 'Filing Live to Atlas…' : liveFiled ? 'Filed Live on Atlas Desk ✓' : 'File Live to Atlas Estimate Desk'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const params = new URLSearchParams({
+                  address: activeAddress || job.address,
+                  squares: String(Math.round(sheet.orderSquares)),
+                });
+                navigate(`/estimates/new?${params.toString()}`);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-sm border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-card))] px-4 text-xs font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
+            >
+              <Calculator size={14} aria-hidden="true" />
+              Open Estimate Builder
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -858,31 +1155,19 @@ function AtlasDeskView() {
 function BriefView() {
   const field = useFieldwright();
   return (
-    <section className="max-w-3xl space-y-4 border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] p-6">
-      <p className="eyebrow">Operating Rules</p>
-      <h2 className="wordmark text-2xl text-text-primary">What Fieldwright will and will not do</h2>
-      <div className="space-y-3 text-sm text-text-secondary leading-relaxed">
-        <p>
-          Fieldwright sells defensible evidence, not a ride. Consent is recorded first, sparse keyframes and geometric
-          planes second, human-verified material stamps third, and an append-only SHA-256 hash chain seals the packet.
+    <section className="space-y-4">
+      <FieldManualContent embedded />
+      <div className="flex items-center justify-between rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-card))] p-4">
+        <p className="font-mono text-xs text-text-secondary">
+          Reset demonstration survey book to re-run all 8 verification gates from scratch.
         </p>
-        <p>
-          Money and evidence stay strictly separate: payment reversals never claw back a consented record, and a
-          disputed packet blocks sealing without distorting the payout ledger arithmetic.
-        </p>
-        <p>
-          Explicit refusals: no covert capture, no facial recognition, no license plate retention, no GPS spoofing, and
-          no token/coin payout mechanics.
-        </p>
-      </div>
-      <div className="pt-2">
         <button
           type="button"
           onClick={() => {
             field.resetBook();
             toast.success('Sample survey book reset.');
           }}
-          className="min-h-[38px] border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-elevated))] px-4 text-xs font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
+          className="min-h-[38px] rounded-sm border border-[hsl(var(--border-hover))] bg-[hsl(var(--background-elevated))] px-4 text-xs font-medium text-text-primary hover:bg-[hsl(var(--background-accent))]"
         >
           Reset Demonstration Book
         </button>

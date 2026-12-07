@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "auctum-atlas",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "auctum-atlas.com", "custom_domain": true },
+    { "pattern": "www.auctum-atlas.com", "custom_domain": true }
+  ],
+  "vars": {
+    "API_ORIGIN": "https://auctum-atlas-api-17004002350.us-central1.run.app"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

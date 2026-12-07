@@ -23,6 +23,8 @@ import MapCopilot from '../components/ai/MapCopilot';
 import LeadImpactCard from '../components/ai/LeadImpactCard';
 import MapToLeadsDemoPanel from '../components/intelligence/MapToLeadsDemoPanel';
 import StormLayerToggles from '../components/intelligence/StormLayerToggles';
+import { NoaaWeatherWebhookRail } from '../components/storm/NoaaWeatherWebhookRail';
+import { ViewportParcelRunner } from '../components/storm/ViewportParcelRunner';
 import {
   filterActiveStorms,
   filterStormEvents,
@@ -580,6 +582,12 @@ const StormTracking: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ── Live NOAA CAP v1.2 Webhook & Scout Bounty Rail + Viewport Parcel Runner ── */}
+      <NoaaWeatherWebhookRail
+        onFocusLocation={(lat, lng) => setFocus({ center: { lat, lng }, zoom: 11 })}
+      />
+      <ViewportParcelRunner center={focus?.center ?? impactPoint ?? { lat: 32.9618, lng: -96.7689 }} />
 
       {/* ── Canonical Command Map Overlays & Tracking Algorithms ── */}
       <StormLayerToggles />
