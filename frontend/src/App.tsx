@@ -63,6 +63,7 @@ const IntegrationsSettings = lazy(() => import('./pages/settings/IntegrationsSet
 const CompanySettings = lazy(() => import('./pages/settings/CompanySettings'));
 const UsersManagement = lazy(() => import('./pages/settings/UsersManagement'));
 const AIGatewaySettings = lazy(() => import('./pages/settings/AIGateway'));
+const ApiKeysSettings = lazy(() => import('./pages/settings/ApiKeysSettings'));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuthStore();
@@ -195,6 +196,7 @@ function App() {
             <Route index element={<Navigate to="/settings/company" replace />} />
             <Route path="company" element={<CompanySettings />} />
             <Route path="users" element={<UsersManagement />} />
+            <Route path="api-keys" element={<ApiKeysSettings />} />
             <Route path="integrations" element={<IntegrationsSettings />} />
             <Route path="ai" element={<AIGatewaySettings />} />
           </Route>

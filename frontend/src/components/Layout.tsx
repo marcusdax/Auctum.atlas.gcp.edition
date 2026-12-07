@@ -279,10 +279,14 @@ const Header: React.FC<{
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-  // Sync with Atlas ink-ground dark theme by default; parchment light is one click away.
+  // Default to Crisp White Ceramic PCB Light mode so the new metallic + PCB craft shines immediately; Dark Obsidian Chrome is 1 click away.
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const stored = localStorage.getItem('atlas-theme') || localStorage.getItem('theme');
-    return stored === 'light' || stored === 'dark' ? stored : 'dark';
+    return stored === 'light' || stored === 'dark' ? stored : 'light';
+  });
+  const [palette, setPalette] = useState<'platinum' | 'cobalt' | 'linen'>(() => {
+    const stored = localStorage.getItem('atlas-palette');
+    return stored === 'platinum' || stored === 'cobalt' || stored === 'linen' ? stored : 'platinum';
   });
 
   const { data: activeStormsData } = useQuery<{ storms?: unknown[] }>({
@@ -296,14 +300,16 @@ const Header: React.FC<{
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', theme);
+    root.setAttribute('data-palette', palette);
     root.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('atlas-theme', theme);
     localStorage.setItem('theme', theme);
+    localStorage.setItem('atlas-palette', palette);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#0A0D11' : '#F1F2EA');
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0B1310' : '#F8F9F7');
     }
-  }, [theme]);
+  }, [theme, palette]);
 
   const toggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -379,6 +385,37 @@ const Header: React.FC<{
             Atlas · Powered by Auctum · Evidence trail
           </span>
         </span>
+
+        {/* Live Color Variation Swatch Selector */}
+        <div
+          className="hidden items-center gap-1 rounded-sm border border-[hsl(var(--border))] bg-[hsl(var(--background-elevated))] px-1.5 py-1 md:inline-flex"
+          role="group"
+          aria-label="Color palette variation"
+          title="Switch high-contrast metallic palette"
+        >
+          {(
+            [
+              { id: 'platinum', label: 'Platinum Oxblood', swatch: '#A32418' },
+              { id: 'cobalt', label: 'Cobalt Copper', swatch: '#123D73' },
+              { id: 'linen', label: 'Archival Linen', swatch: '#6D592D' },
+            ] as const
+          ).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPalette(p.id)}
+              title={p.label}
+              aria-label={`Use ${p.label} palette`}
+              aria-pressed={palette === p.id}
+              className={`h-5 w-5 rounded-sm border transition-transform ${
+                palette === p.id
+                  ? 'scale-105 border-[hsl(var(--text-primary))] ring-1 ring-[hsl(var(--text-primary))]'
+                  : 'border-[hsl(var(--border-hover))] opacity-70 hover:opacity-100'
+              }`}
+              style={{ backgroundColor: p.swatch }}
+            />
+          ))}
+        </div>
 
         <button
           type="button"

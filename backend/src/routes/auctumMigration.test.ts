@@ -232,4 +232,59 @@ describe('AUCTUM GCP Edition Migration Integration Suite', () => {
     assert.equal(accepted.waiver.waiver_type, 'TX_53_284_B');
     assert.ok(accepted.waiver.statute_citation.includes('53.284(b)'));
   });
+
+  it('encrypts, masks, tests, and revokes workspace API keys in Settings Vault & serves executive insights', async () => {
+    const listRes = await fetch(`${baseUrl}/settings/api-keys`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    assert.equal(listRes.status, 200);
+    const list = (await listRes.json()) as any;
+    assert.equal(list.encryption, 'AES-256-GCM');
+    assert.equal(list.providers.length, 8);
+
+    // SALES_REP blocked from modifying workspace API keys
+    const repPut = await fetch(`${baseUrl}/settings/api-keys/FIRECRAWL_API_KEY`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${salesRepToken}` },
+      body: JSON.stringify({ value: 'fc-unauthorized-key-1234' }),
+    });
+    assert.equal(repPut.status, 403);
+
+    // OWNER saves encrypted key — plaintext never echoed
+    const saveRes = await fetch(`${baseUrl}/settings/api-keys/MASTERNEX_API_KEY`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+      body: JSON.stringify({ value: 'mnx_live_supersecret_9876' }),
+    });
+    assert.equal(saveRes.status, 200);
+    const saved = (await saveRes.json()) as any;
+    assert.equal(saved.source, 'WORKSPACE_ENCRYPTED');
+    assert.ok(saved.maskedPreview.endsWith('9876'));
+    assert.ok(!saved.maskedPreview.includes('supersecret'));
+
+    const testRes = await fetch(`${baseUrl}/settings/api-keys/MASTERNEX_API_KEY/test`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    assert.equal(testRes.status, 200);
+    const tested = (await testRes.json()) as any;
+    assert.equal(tested.ok, true);
+
+    const delRes = await fetch(`${baseUrl}/settings/api-keys/MASTERNEX_API_KEY`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    assert.equal(delRes.status, 200);
+
+    // Executive insights endpoint
+    const insRes = await fetch(`${baseUrl}/reports/executive-insights`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    assert.equal(insRes.status, 200);
+    const ins = (await insRes.json()) as any;
+    assert.equal(ins.monthlyTrajectory.length, 12);
+    assert.equal(ins.conversionWaterfall.length, 5);
+    assert.equal(ins.hailPhysicsScatter.length, 8);
+    assert.equal(ins.executiveInsights.length, 4);
+  });
 });

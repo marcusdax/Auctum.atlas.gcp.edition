@@ -13,6 +13,7 @@
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import { AuthRequest } from '../middleware/auth';
+import { resolveCompanyApiKey } from '../services/apiKeyVault';
 
 const router = Router();
 
@@ -97,7 +98,7 @@ router.post('/viewport-parcels', async (req: AuthRequest, res, next) => {
     const windMph = Number(body.wind_mph) || 68;
 
     const metro = inferMetro(safeLat, safeLng);
-    const key = getGoogleMapsKey();
+    const key = (await resolveCompanyApiKey(req.user?.companyId, 'GOOGLE_MAPS_API_KEY')) || getGoogleMapsKey();
     const offsets = [
       [0, 0],
       [0.26, 0.22],

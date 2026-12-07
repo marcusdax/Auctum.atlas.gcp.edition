@@ -34,6 +34,7 @@ import geminiRoutes from './gemini.routes';
 import ecosystemRoutes from './ecosystem.routes';
 import scoutRoutes from './scout.routes';
 import contractorSuiteRoutes, { publicProposalRouter } from './contractorSuite.routes';
+import apiKeysRoutes from './apiKeys.routes';
 
 // Health check route (no auth required)
 const healthRouter = Router();
@@ -109,6 +110,7 @@ v1Router.use('/storm-intel', stormIntelRoutes);
 v1Router.use('/intelligence', intelligenceRoutes);
 v1Router.use('/scout', scoutRoutes);
 v1Router.use('/contractor', contractorSuiteRoutes);
+v1Router.use('/settings/api-keys', apiKeysRoutes);
 
 // Root endpoint
 v1Router.get('/', (req, res) => {

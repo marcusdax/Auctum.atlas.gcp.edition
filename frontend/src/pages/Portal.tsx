@@ -73,7 +73,7 @@ export default function Portal() {
   const noaaConnected = health.data?.integrations?.noaa_weather?.connected;
 
   return (
-    <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--text-primary))]">
+    <div className="auctum-rough-cloth min-h-screen text-[hsl(var(--text-primary))]">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
         <header className="auctum-cloth-board overflow-hidden rounded-sm border border-[#2a4a3b]">
           {/* Numbered drafting ruler */}

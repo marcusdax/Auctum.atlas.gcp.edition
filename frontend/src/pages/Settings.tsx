@@ -6,6 +6,7 @@ import { startOnboarding } from '../components/onboarding';
 const navItems = [
   { to: '/settings/company', label: 'Company' },
   { to: '/settings/users', label: 'Users' },
+  { to: '/settings/api-keys', label: 'API Keys Vault' },
   { to: '/settings/integrations', label: 'Integrations' },
   { to: '/settings/ai', label: 'AI Gateway' },
 ];

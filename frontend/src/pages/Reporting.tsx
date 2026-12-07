@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import Card, { Badge, StatusDot } from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import { RevenueModelTab, buildScenarioSummaryCsv } from '../components/reports/RevenueModelTab';
+import { ExecutiveInsightsCharts } from '../components/reports/ExecutiveInsightsCharts';
 import {
   Calendar,
   ChevronDown,
@@ -697,9 +698,9 @@ const ProductionEfficiency: React.FC<ProductionEfficiencyProps> = ({ data, isLoa
 
 // ─── Main Reporting Page ────────────────────────────────────
 
-type ReportTab = 'pipeline' | 'profitability' | 'production-efficiency' | 'storm-roi' | 'revenue-model';
+type ReportTab = 'executive-insights' | 'pipeline' | 'profitability' | 'production-efficiency' | 'storm-roi' | 'revenue-model';
 
-const VALID_TABS = new Set<ReportTab>(['pipeline', 'profitability', 'production-efficiency', 'storm-roi', 'revenue-model']);
+const VALID_TABS = new Set<ReportTab>(['executive-insights', 'pipeline', 'profitability', 'production-efficiency', 'storm-roi', 'revenue-model']);
 
 interface StormRoiReport {
   summary: {
@@ -804,7 +805,7 @@ const Reporting: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTabParam = searchParams.get('tab') as ReportTab | null;
   const [activeTab, setActiveTab] = useState<ReportTab>(
-    initialTabParam && VALID_TABS.has(initialTabParam) ? initialTabParam : 'pipeline'
+    initialTabParam && VALID_TABS.has(initialTabParam) ? initialTabParam : 'executive-insights'
   );
   const [dateRange, setDateRange] = useState<DateRangeValue>(defaultDateRange());
 
@@ -887,6 +888,7 @@ const Reporting: React.FC = () => {
     }
 
     const reportMap: Record<ReportTab, string> = {
+      'executive-insights': 'profitability',
       pipeline: 'pipeline',
       profitability: 'profitability',
       'production-efficiency': 'production-efficiency',
@@ -918,6 +920,7 @@ const Reporting: React.FC = () => {
   };
 
   const tabConfig = [
+    { value: 'executive-insights', label: 'Executive Insights' },
     { value: 'pipeline', label: 'Sales Pipeline' },
     { value: 'profitability', label: 'Job Profitability' },
     { value: 'production-efficiency', label: 'Production Efficiency' },
@@ -996,6 +999,7 @@ const Reporting: React.FC = () => {
 
       {/* Tab content */}
       <div>
+        {activeTab === 'executive-insights' && <ExecutiveInsightsCharts />}
         {activeTab === 'pipeline' && (
           <SalesPipeline
             data={pipelineData}
