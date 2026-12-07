@@ -18,7 +18,7 @@ import {
   serverTimestamp,
   type Timestamp,
 } from 'firebase/firestore';
-import firebaseConfig from '../../../firebase-applet-config.json';
+import firebaseConfig from './firebase-applet-config.json';
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
