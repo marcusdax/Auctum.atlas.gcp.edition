@@ -374,13 +374,14 @@ if (frontendDist) {
 // ─── Start Server ────────────────────────────────────────
 async function startServer() {
   const mocked = await ensurePrismaReady();
-  if (mocked) {
-    try {
+  try {
+    const userCount = mocked ? 0 : await prisma.user.count();
+    if (mocked || userCount === 0) {
       const seeded = await seedDemo();
-      logger.info('[AI Studio] Seeded in-memory demo dataset', seeded);
-    } catch (err) {
-      logger.warn('[AI Studio] In-memory demo seed failed', { error: (err as Error).message });
+      logger.info(mocked ? '[AI Studio] Seeded in-memory demo dataset' : '[Cloud SQL] Seeded initial PostgreSQL demo dataset', seeded);
     }
+  } catch (err) {
+    logger.warn('Demo seed skipped or failed', { error: (err as Error).message });
   }
 
   server.listen(PORT, HOST, () => {

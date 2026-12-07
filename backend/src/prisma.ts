@@ -39,7 +39,7 @@ export async function ensurePrismaReady(): Promise<boolean> {
   try {
     await Promise.race([
       activeClient.$connect(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('DB connect timeout')), 2000)),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('DB connect timeout')), 10000)),
     ]);
     return false;
   } catch (err) {
